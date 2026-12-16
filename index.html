@@ -5,317 +5,1164 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#123b50">
-  <title>E-Tunes | Appointment Letter Generator</title>
+  <meta name="description" content="E-Tunes Experience Management HR Document Generator">
+  <title>E-Tunes | HR Document Generator</title>
   <link rel="stylesheet" href="styles.css">
 </head>
 
 <body>
-  <header class="topbar">
-    <div class="topbar-inner">
-      <div class="brand">
-        <div class="brand-mark">ET</div>
-        <div class="brand-copy">
-          <strong>E-TUNES</strong>
-          <span>EXPERIENCE MANAGEMENT</span>
-        </div>
-      </div>
 
-      <div class="topbar-label">
-        HUMAN RESOURCES
-      </div>
+  <!-- =====================================================
+       LOGIN SCREEN
+  ====================================================== -->
+
+  <section id="loginScreen" class="login-screen">
+    <div class="login-card">
+      <div class="logo">E</div>
+
+      <h1>E-Tunes Experience Management</h1>
+      <p>HR Document Generator</p>
+
+      <form id="loginForm">
+
+        <div class="field">
+          <label for="loginUsername">Username</label>
+          <input
+            id="loginUsername"
+            type="text"
+            placeholder="Enter username"
+            autocomplete="username"
+            required
+          >
+        </div>
+
+        <div class="field">
+          <label for="loginPassword">Password</label>
+          <input
+            id="loginPassword"
+            type="password"
+            placeholder="Enter password"
+            autocomplete="current-password"
+            required
+          >
+        </div>
+
+        <button
+          type="submit"
+          class="primary"
+          id="loginButton"
+        >
+          Login
+        </button>
+
+        <p
+          id="loginMessage"
+          class="message"
+          role="alert"
+        ></p>
+
+      </form>
     </div>
-  </header>
+  </section>
 
-  <main class="container">
-    <section class="page-heading">
-      <div>
-        <p class="eyebrow">HR DOCUMENTS</p>
-        <h1>Appointment Letter Generator</h1>
-        <p class="subtitle">
-          Create and download professional employee appointment letters.
-        </p>
+
+  <!-- =====================================================
+       MAIN APPLICATION
+  ====================================================== -->
+
+  <div id="appShell" class="app-shell" hidden>
+
+    <!-- HEADER -->
+
+    <header>
+
+      <div class="logo">E</div>
+
+      <div class="brand">
+        <strong>E-TUNES</strong>
+        <span>EXPERIENCE MANAGEMENT</span>
       </div>
 
-      <div class="heading-tag">
-        <span class="status-dot"></span>
-        PDF DOCUMENT
-      </div>
-    </section>
+      <div class="header-right">
+        <span>
+          Welcome,
+          <strong id="loggedInName">Admin</strong>
+        </span>
 
-    <div class="main-grid">
-      <section class="form-panel">
-        <div class="panel-heading">
-          <div>
-            <h2>Employee Information</h2>
-            <p>Enter the employee details for the appointment letter.</p>
-          </div>
-          <span class="step-number">01</span>
+        <button
+          id="logoutButton"
+          class="secondary"
+          type="button"
+        >
+          Logout
+        </button>
+      </div>
+
+    </header>
+
+
+    <!-- ===================================================
+         NAVIGATION
+    ==================================================== -->
+
+    <nav class="main-nav">
+
+      <button
+        type="button"
+        class="nav-button active"
+        data-view="dashboardView"
+      >
+        Dashboard
+      </button>
+
+      <button
+        type="button"
+        class="nav-button"
+        data-view="appointmentView"
+      >
+        Offer Letter
+      </button>
+
+      <button
+        type="button"
+        class="nav-button"
+        data-view="salaryView"
+      >
+        Salary Slip
+      </button>
+
+      <button
+        type="button"
+        class="nav-button"
+        data-view="experienceView"
+      >
+        Experience Letter
+      </button>
+
+      <button
+        type="button"
+        class="nav-button"
+        data-view="relievingView"
+      >
+        Relieving Letter
+      </button>
+
+    </nav>
+
+
+    <!-- ===================================================
+         MAIN CONTENT
+    ==================================================== -->
+
+    <main class="main-content">
+
+
+      <!-- =================================================
+           DASHBOARD
+      ================================================== -->
+
+      <section class="view" id="dashboardView">
+
+        <div class="intro">
+          <span class="tag">HR MANAGEMENT PORTAL</span>
+
+          <h1>Document Generator Dashboard</h1>
+
+          <p>
+            Manage and generate professional employee
+            documents from one place.
+          </p>
         </div>
 
-        <div class="form-section">
-          <h3>Personal & Employment Details</h3>
 
-          <div class="form-grid">
+        <div class="grid dashboard-grid">
+
+          <button
+            type="button"
+            class="card dashboard-card"
+            data-open-view="appointmentView"
+          >
+            <h2>Offer Letter Maker</h2>
+
+            <p>
+              Create and download employee appointment letters.
+            </p>
+
+            <span>Open Generator →</span>
+          </button>
+
+
+          <button
+            type="button"
+            class="card dashboard-card"
+            data-open-view="salaryView"
+          >
+            <h2>Salary Slip Generator</h2>
+
+            <p>
+              Prepare monthly employee salary slips.
+            </p>
+
+            <span>Open Generator →</span>
+          </button>
+
+
+          <button
+            type="button"
+            class="card dashboard-card"
+            data-open-view="experienceView"
+          >
+            <h2>Experience Letter</h2>
+
+            <p>
+              Generate combined experience and relieving letters.
+            </p>
+
+            <span>Open Generator →</span>
+          </button>
+
+
+          <button
+            type="button"
+            class="card dashboard-card"
+            data-open-view="relievingView"
+          >
+            <h2>Relieving Letter</h2>
+
+            <p>
+              Prepare employee relieving documents.
+            </p>
+
+            <span>Open Generator →</span>
+          </button>
+
+        </div>
+
+      </section>
+
+
+      <!-- =================================================
+           OFFER LETTER GENERATOR
+      ================================================== -->
+
+      <section class="view" id="appointmentView" hidden>
+
+        <div class="intro">
+          <span class="tag">APPOINTMENT DOCUMENT</span>
+
+          <h1>Offer Letter Generator</h1>
+
+          <p>
+            Enter employee details and generate the
+            appointment letter PDF.
+          </p>
+        </div>
+
+
+        <!-- EMPLOYEE DETAILS -->
+
+        <div class="card">
+
+          <h2>Employee Details</h2>
+
+          <div class="grid">
+
             <div class="field">
-              <label for="name">Employee Name <span>*</span></label>
+              <label for="name">Employee Name</label>
               <input
-                type="text"
                 id="name"
-                placeholder="Enter employee name"
+                type="text"
                 value="Home Sure"
-                required
               >
             </div>
 
+
             <div class="field">
-              <label for="empId">Employee ID <span>*</span></label>
+              <label for="empId">Employee ID</label>
               <input
-                type="text"
                 id="empId"
-                placeholder="Enter employee ID"
+                type="text"
                 value="NEX13001"
-                required
               >
             </div>
 
+
             <div class="field">
-              <label for="designation">Designation <span>*</span></label>
+              <label for="designation">Designation</label>
               <input
-                type="text"
                 id="designation"
-                placeholder="Enter designation"
+                type="text"
                 value="Customer Relationship Executive"
-                required
               >
             </div>
 
+
             <div class="field">
-              <label for="department">Department <span>*</span></label>
+              <label for="department">Department</label>
               <input
-                type="text"
                 id="department"
-                placeholder="Enter department"
-                value="Operations & Administration"
-                required
-              >
-            </div>
-
-            <div class="field">
-              <label for="joining">Date of Joining <span>*</span></label>
-              <input
-                type="date"
-                id="joining"
-                value="2026-12-15"
-                required
-              >
-            </div>
-
-            <div class="field">
-              <label for="issue">Issue Date <span>*</span></label>
-              <input
-                type="date"
-                id="issue"
-                value="2026-12-14"
-                required
-              >
-            </div>
-
-            <div class="field">
-              <label for="salary">Monthly Salary (₹) <span>*</span></label>
-              <input
-                type="number"
-                id="salary"
-                placeholder="Enter monthly salary"
-                value="3450"
-                min="1"
-                step="0.01"
-                required
-              >
-              <small>Annual CTC is calculated automatically.</small>
-            </div>
-
-            <div class="field">
-              <label for="location">Work Location <span>*</span></label>
-              <input
                 type="text"
+                value="Operations & Administration"
+              >
+            </div>
+
+
+            <div class="field">
+              <label for="joining">Date of Joining</label>
+              <input
+                id="joining"
+                type="date"
+                value="2026-12-15"
+              >
+            </div>
+
+
+            <div class="field">
+              <label for="issue">Issue Date</label>
+              <input
+                id="issue"
+                type="date"
+                value="2026-12-14"
+              >
+            </div>
+
+
+            <div class="field">
+              <label for="salary">Monthly Salary (₹)</label>
+              <input
+                id="salary"
+                type="number"
+                min="0"
+                value="3450"
+              >
+            </div>
+
+
+            <div class="field">
+              <label for="location">Location</label>
+              <input
                 id="location"
-                placeholder="Enter work location"
+                type="text"
                 value="Borebank Road, Benson Town"
-                required
               >
             </div>
-          </div>
-        </div>
 
-        <div class="form-section">
-          <h3>HR Contact Details</h3>
 
-          <div class="form-grid">
             <div class="field">
-              <label for="email">HR Email Address</label>
+              <label for="email">Company Email</label>
               <input
-                type="email"
                 id="email"
+                type="email"
                 value="Admin@etuneconsulting.in"
-                placeholder="Enter HR email"
               >
             </div>
+
 
             <div class="field">
-              <label for="phone">HR Contact Number</label>
+              <label for="phone">Company Phone</label>
               <input
-                type="tel"
                 id="phone"
+                type="text"
                 value="+91 9066772453"
-                placeholder="Enter contact number"
               >
             </div>
+
           </div>
+
         </div>
 
-        <div class="form-section stationery-section">
-          <div class="section-title-row">
-            <div>
-              <h3>Official Company Stationery</h3>
-              <p>Default artwork is loaded from your assets folder.</p>
-            </div>
-            <span class="locked-label">LOCAL ASSETS</span>
-          </div>
 
-          <div class="stationery-list">
-            <div class="stationery-item">
-              <div class="stationery-icon">01</div>
-              <div class="stationery-info">
-                <strong>Page 1 Letterhead</strong>
-                <span>assets/letterhead.png</span>
-              </div>
-              <label class="upload-button" for="letterhead">
-                Change
+        <!-- OFFICIAL STATIONERY -->
+
+        <div class="card">
+
+          <h2>Official Letterhead & Assets</h2>
+
+          <p class="help">
+            Upload your official stationery images for the PDF document.
+          </p>
+
+          <div class="grid">
+
+            <div class="field">
+              <label for="letterhead">
+                First Page Letterhead
               </label>
+
               <input
-                type="file"
                 id="letterhead"
-                accept="image/png,image/jpeg,image/webp"
-                hidden
-              >
-            </div>
-
-            <div class="stationery-item">
-              <div class="stationery-icon">02</div>
-              <div class="stationery-info">
-                <strong>Continuation Page</strong>
-                <span>assets/continuation_page.png</span>
-              </div>
-              <label class="upload-button" for="continuation">
-                Change
-              </label>
-              <input
                 type="file"
-                id="continuation"
-                accept="image/png,image/jpeg,image/webp"
-                hidden
+                accept="image/*"
               >
             </div>
+
+
+            <div class="field">
+              <label for="continuation">
+                Continuation Page
+              </label>
+
+              <input
+                id="continuation"
+                type="file"
+                accept="image/*"
+              >
+            </div>
+
           </div>
 
-          <div class="asset-status" id="assetStatus" aria-live="polite">
-            Loading company stationery...
-          </div>
+          <p
+            id="assetStatus"
+            class="status"
+          >
+            Default stationery assets will be loaded from the assets folder.
+          </p>
+
         </div>
 
-        <div class="form-actions">
-          <button type="button" class="button button-secondary" id="preview">
-            <span class="button-icon">▤</span>
+
+        <!-- OFFER LETTER ACTIONS -->
+
+        <div class="actions">
+
+          <button
+            type="button"
+            id="preview"
+            class="secondary"
+          >
             Preview Letter
           </button>
 
-          <button type="button" class="button button-primary" id="download">
-            <span class="button-icon">↓</span>
-            Download PDF
+
+          <button
+            type="button"
+            id="download"
+            class="primary"
+          >
+            Download Offer Letter PDF ↓
           </button>
+
         </div>
 
-        <div class="message" id="message" role="status" aria-live="polite"></div>
+
+        <p
+          id="message"
+          class="message"
+        ></p>
+
+
+        <!-- OFFER LETTER PREVIEW -->
+
+        <div
+          id="previewBox"
+          class="card preview"
+          hidden
+        >
+
+          <h2>Letter Preview</h2>
+
+          <div class="previewgrid">
+
+            <div class="sheet">
+              <h3>Page 1</h3>
+              <img
+                id="p1"
+                alt="Offer letter page 1 preview"
+              >
+            </div>
+
+
+            <div class="sheet">
+              <h3>Page 2</h3>
+              <img
+                id="p2"
+                alt="Offer letter page 2 preview"
+              >
+            </div>
+
+          </div>
+
+        </div>
+
       </section>
 
-      <aside class="side-panel">
-        <div class="side-card">
-          <div class="side-card-heading">
-            <div class="side-icon">✓</div>
-            <h3>Document Includes</h3>
-          </div>
 
-          <ul class="feature-list">
-            <li>Employee information and appointment details</li>
-            <li>Compensation and salary information</li>
-            <li>Employment terms and probation</li>
-            <li>Documentation and verification</li>
-            <li>Dress code and leave policies</li>
-            <li>Work practice policy</li>
-            <li>Employee acceptance and HR authorisation</li>
-          </ul>
-        </div>
+      <!-- =================================================
+           SALARY SLIP GENERATOR
+      ================================================== -->
 
-        <div class="side-card process-card">
-          <h3>How it works</h3>
+      <section class="view" id="salaryView" hidden>
 
-          <div class="process-step">
-            <span>1</span>
-            <div>
-              <strong>Enter Details</strong>
-              <p>Fill in the employee information.</p>
-            </div>
-          </div>
+        <div class="intro">
+          <span class="tag">PAYROLL DOCUMENT</span>
 
-          <div class="process-step">
-            <span>2</span>
-            <div>
-              <strong>Preview Letter</strong>
-              <p>Review the generated letter content.</p>
-            </div>
-          </div>
+          <h1>Salary Slip Generator</h1>
 
-          <div class="process-step">
-            <span>3</span>
-            <div>
-              <strong>Download PDF</strong>
-              <p>Save the appointment letter directly.</p>
-            </div>
-          </div>
-        </div>
-
-        <div class="notice-card">
-          <strong>Company stationery</strong>
           <p>
-            Your official letterhead and continuation-page artwork are used
-            as the background of the downloaded PDF.
+            Generate monthly salary statements for employees.
           </p>
         </div>
-      </aside>
-    </div>
 
-    <section class="preview-panel" id="previewBox" hidden>
-      <div class="preview-heading">
-        <div>
-          <p class="eyebrow">DOCUMENT REVIEW</p>
-          <h2>Appointment Letter Preview</h2>
-          <p>This is a content preview. The downloaded PDF uses your stationery.</p>
+
+        <!-- EMPLOYEE DETAILS -->
+
+        <div class="card">
+
+          <h2>Employee Details</h2>
+
+          <div class="grid">
+
+            <div class="field">
+              <label for="salaryName">Employee Name</label>
+              <input
+                id="salaryName"
+                type="text"
+                placeholder="Enter employee name"
+              >
+            </div>
+
+
+            <div class="field">
+              <label for="salaryEmpId">Employee ID</label>
+              <input
+                id="salaryEmpId"
+                type="text"
+                placeholder="Enter employee ID"
+              >
+            </div>
+
+
+            <div class="field">
+              <label for="salaryDesignation">Designation</label>
+              <input
+                id="salaryDesignation"
+                type="text"
+                placeholder="Enter designation"
+              >
+            </div>
+
+
+            <div class="field">
+              <label for="salaryDepartment">Department</label>
+              <input
+                id="salaryDepartment"
+                type="text"
+                placeholder="Enter department"
+              >
+            </div>
+
+
+            <div class="field">
+              <label for="salaryMonth">Salary Month</label>
+              <input
+                id="salaryMonth"
+                type="month"
+              >
+            </div>
+
+
+            <div class="field">
+              <label for="salaryIssueDate">Issue Date</label>
+              <input
+                id="salaryIssueDate"
+                type="date"
+              >
+            </div>
+
+          </div>
+
         </div>
-      </div>
 
-      <div class="preview-pages">
-        <article class="preview-page" id="p1"></article>
-        <article class="preview-page" id="p2"></article>
-      </div>
-    </section>
+
+        <!-- EARNINGS -->
+
+        <div class="card">
+
+          <h2>Earnings</h2>
+
+          <div class="grid">
+
+            <div class="field">
+              <label for="basicPay">Basic Pay (₹)</label>
+              <input
+                id="basicPay"
+                type="number"
+                min="0"
+                value="0"
+              >
+            </div>
+
+
+            <div class="field">
+              <label for="hraPay">
+                House Rent Allowance (₹)
+              </label>
+
+              <input
+                id="hraPay"
+                type="number"
+                min="0"
+                value="0"
+              >
+            </div>
+
+
+            <div class="field">
+              <label for="allowancePay">
+                Other Allowances (₹)
+              </label>
+
+              <input
+                id="allowancePay"
+                type="number"
+                min="0"
+                value="0"
+              >
+            </div>
+
+
+            <div class="field">
+              <label for="bonusPay">
+                Bonus / Incentives (₹)
+              </label>
+
+              <input
+                id="bonusPay"
+                type="number"
+                min="0"
+                value="0"
+              >
+            </div>
+
+          </div>
+
+        </div>
+
+
+        <!-- DEDUCTIONS -->
+
+        <div class="card">
+
+          <h2>Deductions</h2>
+
+          <div class="grid">
+
+            <div class="field">
+              <label for="pfDeduction">
+                PF Deduction (₹)
+              </label>
+
+              <input
+                id="pfDeduction"
+                type="number"
+                min="0"
+                value="0"
+              >
+            </div>
+
+
+            <div class="field">
+              <label for="taxDeduction">
+                Tax Deduction (₹)
+              </label>
+
+              <input
+                id="taxDeduction"
+                type="number"
+                min="0"
+                value="0"
+              >
+            </div>
+
+
+            <div class="field">
+              <label for="otherDeduction">
+                Other Deductions (₹)
+              </label>
+
+              <input
+                id="otherDeduction"
+                type="number"
+                min="0"
+                value="0"
+              >
+            </div>
+
+          </div>
+
+        </div>
+
+
+        <!-- SALARY SUMMARY -->
+
+        <div class="card">
+
+          <h2>Salary Summary</h2>
+
+          <div class="grid">
+
+            <div class="field">
+              <label>Gross Earnings</label>
+              <div
+                id="grossPreview"
+                class="status"
+              >
+                ₹0
+              </div>
+            </div>
+
+
+            <div class="field">
+              <label>Total Deductions</label>
+              <div
+                id="deductionPreview"
+                class="status"
+              >
+                ₹0
+              </div>
+            </div>
+
+
+            <div class="field">
+              <label>Net Salary</label>
+              <div
+                id="netPreview"
+                class="status"
+              >
+                ₹0
+              </div>
+            </div>
+
+          </div>
+
+        </div>
+
+
+        <!-- STANDARD SIGNATORY INFORMATION -->
+
+        <div class="card">
+
+          <h2>Authorised Signatory</h2>
+
+          <p class="help">
+            The following authorised signatory details
+            will automatically appear on the salary slip PDF.
+          </p>
+
+          <div class="signatory-information">
+
+            <strong>Aqeeb Shariff</strong>
+
+            <span>Human Resources</span>
+
+            <span>E-Tunes Experience Management</span>
+
+            <span>Admin@etuneconsulting.in</span>
+
+            <span>+91 9066772453</span>
+
+            <strong>Authorised Signatory</strong>
+
+            <span>Date: __________________________</span>
+
+          </div>
+
+        </div>
+
+
+        <!-- SALARY ACTIONS -->
+
+        <div class="actions">
+
+          <button
+            type="button"
+            id="salaryDownload"
+            class="primary"
+          >
+            Download Salary Slip PDF ↓
+          </button>
+
+        </div>
+
+        <p
+          id="salaryMessage"
+          class="message"
+        ></p>
+
+      </section>
+
+
+      <!-- =================================================
+           EXPERIENCE & RELIEVING LETTER
+      ================================================== -->
+
+      <section class="view" id="experienceView" hidden>
+
+        <div class="intro">
+
+          <span class="tag">EMPLOYMENT DOCUMENT</span>
+
+          <h1>Experience & Relieving Letter</h1>
+
+          <p>
+            Generate a combined experience and relieving letter for employees.
+          </p>
+
+        </div>
+
+
+        <div class="card">
+
+          <h2>Employee Details</h2>
+
+          <div class="grid">
+
+            <div class="field">
+              <label for="experienceName">Employee Name</label>
+              <input
+                id="experienceName"
+                type="text"
+                placeholder="Enter employee name"
+              >
+            </div>
+
+
+            <div class="field">
+              <label for="experienceEmpId">Employee ID</label>
+              <input
+                id="experienceEmpId"
+                type="text"
+                placeholder="Enter employee ID"
+              >
+            </div>
+
+
+            <div class="field">
+              <label for="experienceDesignation">Designation</label>
+              <input
+                id="experienceDesignation"
+                type="text"
+                placeholder="Enter designation"
+              >
+            </div>
+
+
+            <div class="field">
+              <label for="experienceDepartment">Department</label>
+              <input
+                id="experienceDepartment"
+                type="text"
+                placeholder="Enter department"
+              >
+            </div>
+
+
+            <div class="field">
+              <label for="experienceJoining">Date of Joining</label>
+              <input
+                id="experienceJoining"
+                type="date"
+              >
+            </div>
+
+
+            <div class="field">
+              <label for="experienceResignation">
+                Resignation Letter Date
+              </label>
+
+              <input
+                id="experienceResignation"
+                type="date"
+              >
+            </div>
+
+
+            <div class="field">
+              <label for="experienceLastDay">
+                Last Working Date
+              </label>
+
+              <input
+                id="experienceLastDay"
+                type="date"
+              >
+            </div>
+
+
+            <div class="field">
+              <label for="experienceIssueDate">
+                Letter Issue Date
+              </label>
+
+              <input
+                id="experienceIssueDate"
+                type="date"
+              >
+            </div>
+
+
+            <div class="field full-width">
+              <label for="experienceRemarks">
+                Additional Remarks (Optional)
+              </label>
+
+              <textarea
+                id="experienceRemarks"
+                rows="3"
+                placeholder="Enter additional remarks"
+              ></textarea>
+            </div>
+
+          </div>
+
+        </div>
+
+
+        <!-- STANDARD SIGNATORY INFORMATION -->
+
+        <div class="card">
+
+          <h2>Authorised Signatory</h2>
+
+          <p class="help">
+            The following signatory details will automatically
+            appear on the experience and relieving letter PDF.
+          </p>
+
+          <div class="signatory-information">
+
+            <strong>Aqeeb Shariff</strong>
+            <span>Human Resources</span>
+            <span>E-Tunes Experience Management</span>
+            <span>Admin@etuneconsulting.in</span>
+            <span>+91 9066772453</span>
+            <strong>Authorised Signatory</strong>
+            <span>Date: __________________________</span>
+
+          </div>
+
+        </div>
+
+
+        <div class="actions">
+
+          <button
+            type="button"
+            id="experienceDownload"
+            class="primary"
+          >
+            Download Experience & Relieving Letter PDF ↓
+          </button>
+
+        </div>
+
+        <p
+          id="experienceMessage"
+          class="message"
+        ></p>
+
+      </section>
+
+
+      <!-- =================================================
+           SEPARATE RELIEVING LETTER
+      ================================================== -->
+
+      <section class="view" id="relievingView" hidden>
+
+        <div class="intro">
+
+          <span class="tag">EMPLOYEE EXIT DOCUMENT</span>
+
+          <h1>Relieving Letter Generator</h1>
+
+          <p>
+            Generate a separate relieving letter for an employee.
+          </p>
+
+        </div>
+
+
+        <div class="card">
+
+          <h2>Employee Details</h2>
+
+          <div class="grid">
+
+            <div class="field">
+              <label for="relievingName">Employee Name</label>
+              <input
+                id="relievingName"
+                type="text"
+                placeholder="Enter employee name"
+              >
+            </div>
+
+
+            <div class="field">
+              <label for="relievingEmpId">Employee ID</label>
+              <input
+                id="relievingEmpId"
+                type="text"
+                placeholder="Enter employee ID"
+              >
+            </div>
+
+
+            <div class="field">
+              <label for="relievingDesignation">Designation</label>
+              <input
+                id="relievingDesignation"
+                type="text"
+                placeholder="Enter designation"
+              >
+            </div>
+
+
+            <div class="field">
+              <label for="relievingDepartment">Department</label>
+              <input
+                id="relievingDepartment"
+                type="text"
+                placeholder="Enter department"
+              >
+            </div>
+
+
+            <div class="field">
+              <label for="relievingJoining">Date of Joining</label>
+              <input
+                id="relievingJoining"
+                type="date"
+              >
+            </div>
+
+
+            <div class="field">
+              <label for="resignationDate">Resignation Date</label>
+              <input
+                id="resignationDate"
+                type="date"
+              >
+            </div>
+
+
+            <div class="field">
+              <label for="lastWorkingDate">
+                Last Working Date
+              </label>
+
+              <input
+                id="lastWorkingDate"
+                type="date"
+              >
+            </div>
+
+
+            <div class="field">
+              <label for="relievingIssueDate">
+                Letter Issue Date
+              </label>
+
+              <input
+                id="relievingIssueDate"
+                type="date"
+              >
+            </div>
+
+
+            <div class="field full-width">
+              <label for="relievingRemarks">
+                Additional Remarks (Optional)
+              </label>
+
+              <textarea
+                id="relievingRemarks"
+                rows="3"
+                placeholder="Enter additional remarks"
+              ></textarea>
+            </div>
+
+          </div>
+
+        </div>
+
+
+        <!-- STANDARD SIGNATORY INFORMATION -->
+
+        <div class="card">
+
+          <h2>Authorised Signatory</h2>
+
+          <p class="help">
+            The following signatory details will automatically
+            appear on the relieving letter PDF.
+          </p>
+
+          <div class="signatory-information">
+
+            <strong>Aqeeb Shariff</strong>
+            <span>Human Resources</span>
+            <span>E-Tunes Experience Management</span>
+            <span>Admin@etuneconsulting.in</span>
+            <span>+91 9066772453</span>
+            <strong>Authorised Signatory</strong>
+            <span>Date: __________________________</span>
+
+          </div>
+
+        </div>
+
+
+        <div class="actions">
+
+          <button
+            type="button"
+            id="relievingDownload"
+            class="primary"
+          >
+            Download Relieving Letter PDF ↓
+          </button>
+
+        </div>
+
+        <p
+          id="relievingMessage"
+          class="message"
+        ></p>
+
+      </section>
+
+    </main>
+
+
+    <!-- ===================================================
+         FOOTER
+    ==================================================== -->
 
     <footer class="footer">
-      <span>E-TUNES EXPERIENCE MANAGEMENT</span>
-      <span>CONFIDENTIAL · HUMAN RESOURCES</span>
+      <p>
+        © 2026 E-Tunes Experience Management.
+        HR Document Generator.
+      </p>
     </footer>
-  </main>
+
+  </div>
+
+
+  <!-- =====================================================
+       PDF LIBRARY
+  ====================================================== -->
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+
+  <!-- =====================================================
+       APPLICATION SCRIPT
+  ====================================================== -->
+
   <script src="app.js"></script>
+
 </body>
 </html>
