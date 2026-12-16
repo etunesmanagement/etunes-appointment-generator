@@ -1,1012 +1,1284 @@
 
-const $ = id => document.getElementById(id);
-const val = id => $(id).value.trim();
+/* =========================================================
+   E-TUNES EXPERIENCE MANAGEMENT
+   HR DOCUMENT GENERATOR
+   Complete application script
+   ========================================================= */
 
-const state = {
-  letterhead: null,
-  continuation: null
+"use strict";
+
+/* =========================================================
+   COMPANY SETTINGS
+   ========================================================= */
+
+const COMPANY_NAME = "E-Tunes Experience Management";
+
+const SIGNATORY = {
+  name: "Aqeeb Shariff",
+  designation: "Human Resources",
+  company: COMPANY_NAME,
+  email: "Admin@etuneconsulting.in",
+  phone: "+91 9066772453",
+  label: "Authorised Signatory",
+  date: "Date: __________________________"
+};
+
+const $ = id => document.getElementById(id);
+
+const val = id => {
+  const element = $(id);
+  return element ? element.value.trim() : "";
+};
+
+const numberVal = id => {
+  const value = Number(val(id));
+  return Number.isFinite(value) && value >= 0 ? value : 0;
 };
 
 const ASSETS = {
-  letterhead: 'assets/letterhead.png',
-  continuation: 'assets/continuation_page.png'
+  letterhead: "assets/letterhead.png",
+  continuation: "assets/continuation_page.png"
 };
+
+/*
+  BASIC CLIENT-SIDE LOGIN ONLY.
+  GitHub Pages cannot securely protect passwords stored here.
+*/
+
+const USERS = [
+  {
+    username: "admin1",
+    password: "Admin@123",
+    displayName: "Aqeeb Shariff"
+  },
+  {
+    username: "admin2",
+    password: "Admin@123",
+    displayName: "Aqeeb Shariff"
+  }
+];
+
+let currentUser = null;
 
 const PAGE = {
   width: 210,
   height: 297,
   left: 21,
   right: 189,
-  contentWidth: 168,
   bottom: 278,
-  firstPageStart: 70,
+  firstStart: 70,
   continuationStart: 30
 };
 
-function money(n) {
-  return 'Rs. ' + Number(n).toLocaleString('en-IN', {
+const pdfState = {
+  letterhead: null,
+  continuation: null
+};
+
+/* =========================================================
+   GENERAL HELPERS
+   ========================================================= */
+
+function money(value) {
+  return "Rs. " + Number(value || 0).toLocaleString("en-IN", {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2
   });
 }
 
-function dateFmt(v) {
-  if (!v) return '';
+function rupeeAmount(value) {
+  return "Rs. " + Math.round(Number(value || 0)).toLocaleString("en-IN") + "/-";
+}
 
-  return new Date(v + 'T12:00:00').toLocaleDateString('en-IN', {
-    day: '2-digit',
-    month: 'long',
-    year: 'numeric'
+function numberToIndianWords(number) {
+  number = Math.floor(Math.abs(Number(number) || 0));
+
+  if (number === 0) return "Zero";
+
+  const ones = [
+    "", "One", "Two", "Three", "Four", "Five", "Six",
+    "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve",
+    "Thirteen", "Fourteen", "Fifteen", "Sixteen",
+    "Seventeen", "Eighteen", "Nineteen"
+  ];
+
+  const tens = [
+    "", "", "Twenty", "Thirty", "Forty", "Fifty",
+    "Sixty", "Seventy", "Eighty", "Ninety"
+  ];
+
+  function underThousand(n) {
+    let result = "";
+
+    if (n >= 100) {
+      result += ones[Math.floor(n / 100)] + " Hundred ";
+      n %= 100;
+    }
+
+    if (n >= 20) {
+      result += tens[Math.floor(n / 10)] + " ";
+      n %= 10;
+    }
+
+    if (n > 0) result += ones[n] + " ";
+
+    return result.trim();
+  }
+
+  const parts = [];
+
+  const crore = Math.floor(number / 10000000);
+  number %= 10000000;
+
+  const lakh = Math.floor(number / 100000);
+  number %= 100000;
+
+  const thousand = Math.floor(number / 1000);
+  number %= 1000;
+
+  const hundred = number;
+
+  if (crore) parts.push(underThousand(crore) + " Crore");
+  if (lakh) parts.push(underThousand(lakh) + " Lakh");
+  if (thousand) parts.push(underThousand(thousand) + " Thousand");
+  if (hundred) parts.push(underThousand(hundred));
+
+  return parts.join(" ").trim();
+}
+
+function amountInWords(value) {
+  return "Rupees " + numberToIndianWords(value) + " Only";
+}
+
+function dateFmt(value) {
+  if (!value) return "________________";
+
+  const date = new Date(value + "T00:00:00");
+
+  if (Number.isNaN(date.getTime())) return value;
+
+  return date.toLocaleDateString("en-IN", {
+    day: "2-digit",
+    month: "long",
+    year: "numeric"
   });
 }
 
-function getData() {
-  const salary = Number(val('salary') || 0);
-
-  return {
-    name: val('name'),
-    empId: val('empId'),
-    designation: val('designation'),
-    department: val('department'),
-    joining: dateFmt(val('joining')),
-    issue: dateFmt(val('issue')),
-    salary,
-    annualSalary: salary * 12,
-    location: val('location'),
-    email: val('email'),
-    phone: val('phone')
-  };
+function safeFileName(value) {
+  return String(value || "Employee")
+    .replace(/[^a-z0-9_-]/gi, "_")
+    .replace(/_+/g, "_");
 }
 
-function setMessage(message) {
-  $('message').textContent = message;
+function setMessage(id, message, success = false) {
+  const element = $(id);
+  if (!element) return;
+
+  element.textContent = message;
+  element.classList.toggle("success", success);
 }
 
-function validate(d) {
-  const required = [
-    ['name', d.name],
-    ['empId', d.empId],
-    ['designation', d.designation],
-    ['department', d.department],
-    ['joining', val('joining')],
-    ['issue', val('issue')],
-    ['location', d.location]
-  ];
-
-  const missing = required.find(item => !item[1]);
-
-  if (missing) {
-    $(missing[0]).focus();
-    throw new Error('Please complete all required employee details.');
+function getPDF() {
+  if (!window.jspdf || !window.jspdf.jsPDF) {
+    alert("PDF library could not be loaded. Please refresh the page.");
+    return null;
   }
 
-  if (!Number.isFinite(d.salary) || d.salary <= 0) {
-    $('salary').focus();
-    throw new Error('Please enter a valid monthly salary.');
-  }
+  return new window.jspdf.jsPDF({
+    orientation: "portrait",
+    unit: "mm",
+    format: "a4"
+  });
 }
 
-// --------------------------------------------------
-// STATIONERY IMAGE LOADING
-// --------------------------------------------------
-
-function loadImage(url) {
+function loadImage(src) {
   return new Promise((resolve, reject) => {
-    const img = new Image();
+    const image = new Image();
 
-    img.onload = () => {
-      const canvas = document.createElement('canvas');
-      canvas.width = img.naturalWidth;
-      canvas.height = img.naturalHeight;
+    image.onload = () => {
+      const canvas = document.createElement("canvas");
+      canvas.width = image.naturalWidth;
+      canvas.height = image.naturalHeight;
 
-      const ctx = canvas.getContext('2d');
-      ctx.drawImage(img, 0, 0);
+      const context = canvas.getContext("2d");
+      context.drawImage(image, 0, 0);
 
       resolve({
-        data: canvas.toDataURL('image/jpeg', 0.95),
-        width: img.naturalWidth,
-        height: img.naturalHeight
+        data: canvas.toDataURL("image/png"),
+        width: image.naturalWidth,
+        height: image.naturalHeight
       });
     };
 
-    img.onerror = () => {
-      reject(new Error(
-        'Could not load ' + url +
-        '. Check the filename and assets folder.'
-      ));
-    };
-
-    img.src = url;
+    image.onerror = () => reject(new Error("Unable to load image: " + src));
+    image.src = src;
   });
 }
 
 async function loadAssets() {
+  const status = $("assetStatus");
+
   try {
-    state.letterhead = await loadImage(ASSETS.letterhead);
-    state.continuation = await loadImage(ASSETS.continuation);
-
-    $('assetStatus').textContent =
-      'Page 1 letterhead: loaded ✓ · Continuation artwork: loaded ✓';
-
-    return true;
+    pdfState.letterhead = await loadImage(ASSETS.letterhead);
+    if (status) status.textContent = "Official letterhead loaded.";
   } catch (error) {
-    $('assetStatus').textContent = error.message;
-    return false;
-  }
-}
-
-// --------------------------------------------------
-// APPOINTMENT LETTER CONTENT
-// --------------------------------------------------
-
-function getSections(d) {
-  return [
-    {
-      title: '1. Compensation Details',
-      content: [
-        {
-          type: 'paragraph',
-          text: 'From the date of joining, your annual Cost to Company (CTC) for this position will be:'
-        },
-        {
-          type: 'highlight',
-          text: 'Annual CTC: ' + money(d.annualSalary) +
-            ' per annum'
-        },
-        {
-          type: 'highlight',
-          text: 'Monthly Salary: ' + money(d.salary) +
-            ' per month'
-        },
-        {
-          type: 'paragraph',
-          text: "The Company's salary cycle runs from the 1st to the last day of each month. Salary for the completed month will be credited on the 15th of the following month, in accordance with the Company's payroll cycle."
-        },
-        {
-          type: 'paragraph',
-          text: 'A medical insurance premium of Rs. 300/- per month will be deducted from your salary, subject to applicable policy terms, applicable law and any required employee authorisation.'
-        }
-      ]
-    },
-    {
-      title: '2. Employment Terms',
-      content: [
-        {
-          type: 'paragraph',
-          text: 'This is a full-time employment position with E-Tunes Experience Management.'
-        },
-        {
-          type: 'paragraph',
-          text: 'You will be on a probationary period of one (1) year from your date of joining. During this period, your performance, conduct, attendance, punctuality and adherence to Company policies will be reviewed. Successful completion of the probationary period and confirmation of employment will be subject to satisfactory performance and written confirmation by the Company.'
-        },
-        {
-          type: 'bullet',
-          text: 'Working Days: Six days per week'
-        },
-        {
-          type: 'bullet',
-          text: 'Working Hours: 10:00 AM to 7:00 PM'
-        },
-        {
-          type: 'bullet',
-          text: 'Weekly Off: One rotational weekly off'
-        },
-        {
-          type: 'paragraph',
-          text: "Your employment will be governed by the Company's policies, procedures and terms of employment applicable at E-Tunes Experience Management."
-        },
-        {
-          type: 'paragraph',
-          text: 'The notice period for resignation is 15 days and is mandatory. Employees are required to serve the complete 15-day notice period unless the Company provides a written waiver or approves an alternative arrangement. If an employee fails to serve the required notice period, the Company may recover or adjust the applicable notice-period amount from amounts payable to the employee, to the extent permitted by applicable law and Company policy.'
-        },
-        {
-          type: 'paragraph',
-          text: 'Full and Final settlement and relieving formalities will be processed after completion of the applicable clearance and separation requirements.'
-        }
-      ]
-    },
-    {
-      title: '3. Documentation & Verification',
-      content: [
-        {
-          type: 'paragraph',
-          text: 'Employees are required to submit the below-mentioned documents within one week from the date of joining:'
-        },
-        {
-          type: 'bullet',
-          text: 'Passport-size photograph – 1 copy'
-        },
-        {
-          type: 'bullet',
-          text: 'Aadhaar Card copy'
-        },
-        {
-          type: 'bullet',
-          text: 'PAN Card copy'
-        },
-        {
-          type: 'bullet',
-          text: 'Bank account details (first page of passbook or cancelled cheque)'
-        },
-        {
-          type: 'bullet',
-          text: "Previous three months' salary slips (if applicable)"
-        },
-        {
-          type: 'bullet',
-          text: "Previous three months' salary account statement (if applicable)"
-        },
-        {
-          type: 'bullet',
-          text: 'Previous offer letter and experience/relieving letter (if applicable)'
-        },
-        {
-          type: 'bullet',
-          text: 'Last qualification mark sheets and certificates'
-        },
-        {
-          type: 'paragraph',
-          text: 'Failure to submit the required documents may result in action as per Company policy and applicable law.'
-        }
-      ]
-    },
-    {
-      title: '4. Dress Code Policy',
-      content: [
-        {
-          type: 'paragraph',
-          text: 'Employees are expected to maintain a neat, clean and professional appearance at all times.'
-        },
-        {
-          type: 'subheading',
-          text: 'Monday to Thursday – Formal Wear'
-        },
-        {
-          type: 'subheading',
-          text: 'Men'
-        },
-        {
-          type: 'bullet',
-          text: 'Formal shirts and trousers'
-        },
-        {
-          type: 'bullet',
-          text: 'Socks and formal shoes'
-        },
-        {
-          type: 'subheading',
-          text: 'Women'
-        },
-        {
-          type: 'bullet',
-          text: 'Formal shirts and trousers'
-        },
-        {
-          type: 'bullet',
-          text: 'Kurta with formal pants/salwar'
-        },
-        {
-          type: 'bullet',
-          text: 'Salwar kameez or saree'
-        },
-        {
-          type: 'bullet',
-          text: 'Formal sandals or formal shoes'
-        },
-        {
-          type: 'subheading',
-          text: 'Friday to Sunday – Smart Casual Wear'
-        },
-        {
-          type: 'subheading',
-          text: 'Men'
-        },
-        {
-          type: 'bullet',
-          text: 'Formal or semi-formal attire'
-        },
-        {
-          type: 'bullet',
-          text: 'Collared shirts, polo T-shirts or suitable casual shirts'
-        },
-        {
-          type: 'bullet',
-          text: 'Full-length trousers or jeans'
-        },
-        {
-          type: 'bullet',
-          text: 'Clean sneakers, loafers or appropriate footwear'
-        },
-        {
-          type: 'subheading',
-          text: 'Women'
-        },
-        {
-          type: 'bullet',
-          text: 'T-shirts with sleeves, tops, kurtas or casual shirts'
-        },
-        {
-          type: 'bullet',
-          text: 'Full-length jeans, trousers or skirts without slits'
-        },
-        {
-          type: 'bullet',
-          text: 'Sneakers, sandals or appropriate footwear'
-        },
-        {
-          type: 'paragraph',
-          text: 'Employees must maintain professional standards suitable for the workplace.'
-        }
-      ]
-    },
-    {
-      title: '5. Week Off / Leave / Paid Leave Policy',
-      content: [
-        {
-          type: 'bullet',
-          text: 'Employees will receive one weekly off after every six working days as per the rotational schedule.'
-        },
-        {
-          type: 'bullet',
-          text: 'Leave applications must be submitted in advance for planned leave.'
-        },
-        {
-          type: 'bullet',
-          text: 'Uninformed absence will be treated as unpaid leave as per Company policy.'
-        },
-        {
-          type: 'bullet',
-          text: 'Unapproved leave will be treated as unpaid leave.'
-        },
-        {
-          type: 'bullet',
-          text: 'Weekly offs and holidays cannot be adjusted without management approval.'
-        },
-        {
-          type: 'bullet',
-          text: 'Employees working on approved holidays may receive compensatory off as per Company policy.'
-        },
-        {
-          type: 'bullet',
-          text: 'Absence on scheduled working holidays will be treated as unpaid leave, subject to applicable law.'
-        },
-        {
-          type: 'bullet',
-          text: 'Leave taken immediately before or after holidays/weekly offs may be considered under the Sandwich Leave policy, as applicable.'
-        },
-        {
-          type: 'bullet',
-          text: 'Half-day leave or early departure after 5:00 PM is permitted up to two times per month. Additional instances may be treated as full-day unpaid leave as per Company policy.'
-        },
-        {
-          type: 'bullet',
-          text: 'Salary revisions will be considered after completion of one year based on performance evaluation and business requirements.'
-        },
-        {
-          type: 'bullet',
-          text: 'Paid leave eligibility will be applicable as per Company policy and applicable law after confirmation.'
-        },
-        {
-          type: 'bullet',
-          text: 'Relieving letter and experience letter will be processed in accordance with Company policy, completion of the required separation process and applicable law.'
-        },
-        {
-          type: 'bullet',
-          text: 'Employees must serve the complete mandatory 15-day notice period upon resignation. Failure to serve the required notice period may result in recovery or adjustment of the applicable amount, subject to applicable law and Company policy.'
-        },
-        {
-          type: 'bullet',
-          text: 'Loss of Company Identity Card must be reported immediately. A replacement card may be issued after payment of applicable charges of Rs. 500/-, subject to Company policy.'
-        }
-      ]
-    },
-    {
-      title: '6. Work Practice Policy',
-      content: [
-        {
-          type: 'paragraph',
-          text: 'E-Tunes Experience Management follows a six-day working schedule with rotational weekly offs.'
-        },
-        {
-          type: 'highlight',
-          text: 'Working Hours: 10:00 AM to 7:00 PM'
-        },
-        {
-          type: 'paragraph',
-          text: 'Public holidays may be modified based on business requirements and management decisions, subject to applicable law.'
-        },
-        {
-          type: 'paragraph',
-          text: "The salary cycle will be calculated from the 1st day to the last day of every month. Salary for the completed month will be credited on the 15th of the following month, in accordance with the Company's payroll cycle."
-        },
-        {
-          type: 'paragraph',
-          text: 'The Full and Final settlement process will be completed within applicable statutory timelines and after completion of all required clearance procedures.'
-        }
-      ]
-    },
-    {
-      title: '7. Employee Acceptance',
-      content: [
-        {
-          type: 'paragraph',
-          text: 'I acknowledge that I have read, understood and accepted the terms and conditions mentioned in this offer letter and agree to follow the policies and procedures of E-Tunes Experience Management.'
-        }
-      ]
+    pdfState.letterhead = null;
+    if (status) {
+      status.textContent = "Letterhead not found. Check assets/letterhead.png.";
     }
-  ];
+  }
+
+  try {
+    pdfState.continuation = await loadImage(ASSETS.continuation);
+  } catch (error) {
+    pdfState.continuation = null;
+  }
 }
 
-// --------------------------------------------------
-// PDF PAGE MANAGEMENT
-// --------------------------------------------------
+function addStationery(doc, firstPage = false) {
+  const image = firstPage
+    ? pdfState.letterhead
+    : (pdfState.continuation || pdfState.letterhead);
 
-let pdfState = null;
-
-function addPage(doc, firstPage = false) {
-  if (!firstPage) {
-    doc.addPage('a4', 'portrait');
-  }
-
-  const artwork = firstPage
-    ? state.letterhead
-    : state.continuation;
-
-  if (!artwork) {
-    throw new Error('A stationery image is missing.');
-  }
+  if (!image) return;
 
   doc.addImage(
-    artwork.data,
-    'JPEG',
+    image.data,
+    "PNG",
     0,
     0,
     PAGE.width,
-    PAGE.height,
-    undefined,
-    'FAST'
+    PAGE.height
   );
-
-  pdfState = {
-    y: firstPage
-      ? PAGE.firstPageStart
-      : PAGE.continuationStart,
-    firstPage
-  };
 }
 
-function ensureSpace(doc, requiredHeight) {
-  if (pdfState.y + requiredHeight > PAGE.bottom) {
-    addPage(doc, false);
-  }
+function addPage(doc, firstPage = false) {
+  if (!firstPage) doc.addPage();
+
+  addStationery(doc, firstPage);
+  return firstPage ? PAGE.firstStart : PAGE.continuationStart;
 }
 
-function writeLines(doc, lines, options = {}) {
-  const size = options.size ?? 8.5;
-  const leading = options.leading ?? 4.1;
-  const bold = options.bold ?? false;
-  const x = options.x ?? PAGE.left;
-  const width = options.width ?? PAGE.contentWidth;
-  const color = options.color ?? [35, 43, 46];
-  const after = options.after ?? 1.8;
+/*
+  Paragraph helper with automatic continuation pages.
+*/
 
-  doc.setFont('helvetica', bold ? 'bold' : 'normal');
-  doc.setFontSize(size);
-  doc.setTextColor(...color);
+function addParagraph(doc, text, y, options = {}) {
+  const x = options.x || PAGE.left;
+  const width = options.width || PAGE.right - PAGE.left;
+  const lineHeight = options.lineHeight || 5;
+  const fontSize = options.fontSize || 10;
+  const spacing = options.spacing ?? 3;
+
+  doc.setFont("helvetica", options.bold ? "bold" : "normal");
+  doc.setFontSize(fontSize);
+
+  const lines = doc.splitTextToSize(String(text || ""), width);
+
+  let currentY = y;
 
   lines.forEach(line => {
-    ensureSpace(doc, leading + 0.5);
+    if (currentY + lineHeight > PAGE.bottom) {
+      currentY = addPage(doc, false);
+    }
 
-    doc.text(line, x, pdfState.y);
-    pdfState.y += leading;
+    doc.text(line, x, currentY);
+    currentY += lineHeight;
   });
 
-  pdfState.y += after;
+  return currentY + spacing;
 }
 
-function addParagraph(doc, text, options = {}) {
-  const size = options.size ?? 8.5;
-  const width = options.width ?? PAGE.contentWidth;
+function addHeading(doc, heading, y) {
+  if (y + 10 > PAGE.bottom) y = addPage(doc, false);
 
-  doc.setFont('helvetica', options.bold ? 'bold' : 'normal');
-  doc.setFontSize(size);
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(11);
+  doc.setTextColor(18, 59, 80);
+  doc.text(heading, PAGE.left, y);
 
-  const lines = doc.splitTextToSize(String(text), width);
+  doc.setDrawColor(22, 123, 128);
+  doc.line(PAGE.left, y + 2, PAGE.right, y + 2);
 
-  writeLines(doc, lines, {
-    ...options,
-    size
-  });
+  doc.setTextColor(38, 54, 62);
+  return y + 10;
 }
 
-function addSectionHeading(doc, text) {
-  // Keep each section heading with the beginning of its content.
-  ensureSpace(doc, 13);
+function addLabelValue(doc, label, value, x, y, labelWidth = 38) {
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(9);
+  doc.text(label, x, y);
 
-  writeLines(doc, [text], {
-    size: 9.2,
-    leading: 4.5,
-    bold: true,
-    color: [6, 59, 99],
-    after: 2.0
-  });
+  doc.setFont("helvetica", "normal");
+  doc.text(String(value || "-"), x + labelWidth, y);
 }
 
-function addSubheading(doc, text) {
-  writeLines(doc, [text], {
-    size: 8.5,
-    leading: 4.1,
-    bold: true,
-    color: [25, 55, 65],
-    after: 0.8
-  });
-}
+/*
+  ONE STANDARD SIGNATORY BLOCK FOR ALL FOUR DOCUMENTS.
+  Automatically moves the complete block to a new page if needed.
+*/
 
-function addBullet(doc, text) {
-  const x = PAGE.left + 3;
-  const width = PAGE.contentWidth - 4;
+function addSignatoryBlock(doc, y) {
+  const requiredSpace = 48;
 
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(8.4);
-
-  const lines = doc.splitTextToSize(text, width - 4);
-
-  lines.forEach((line, index) => {
-    ensureSpace(doc, 4.0);
-
-    if (index === 0) {
-      doc.setFont('helvetica', 'normal');
-      doc.setFontSize(8.4);
-      doc.text('•', x, pdfState.y);
-    }
-
-    doc.text(line, x + 4, pdfState.y);
-    pdfState.y += 3.9;
-  });
-
-  pdfState.y += 0.8;
-}
-
-function addContentItem(doc, item) {
-  switch (item.type) {
-    case 'paragraph':
-      addParagraph(doc, item.text, {
-        size: 8.5,
-        leading: 4.1,
-        after: 2.0
-      });
-      break;
-
-    case 'highlight':
-      addParagraph(doc, item.text, {
-        size: 8.5,
-        leading: 4.1,
-        bold: true,
-        after: 1.5
-      });
-      break;
-
-    case 'subheading':
-      addSubheading(doc, item.text);
-      break;
-
-    case 'bullet':
-      addBullet(doc, item.text);
-      break;
-  }
-}
-
-// --------------------------------------------------
-// EMPLOYEE INFORMATION TABLE
-// --------------------------------------------------
-
-function addEmployeeTable(doc, d) {
-  const items = [
-    ['EMPLOYEE ID', d.empId],
-    ['DATE OF JOINING', d.joining],
-    ['EMPLOYEE NAME', d.name],
-    ['DESIGNATION', d.designation],
-    ['DEPARTMENT', d.department],
-    ['ISSUE DATE', d.issue]
-  ];
-
-  const x = PAGE.left;
-  const y = pdfState.y;
-  const cw = 84;
-  const rh = 9;
-
-  items.forEach((item, i) => {
-    const col = i % 2;
-    const row = Math.floor(i / 2);
-    const xx = x + col * cw;
-    const yy = y + row * rh;
-
-    doc.setDrawColor(155, 190, 195);
-    doc.setLineWidth(0.25);
-    doc.rect(xx, yy, cw, rh);
-
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(6.5);
-    doc.setTextColor(0, 80, 88);
-    doc.text(item[0], xx + 2.5, yy + 3.2);
-
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(7.2);
-    doc.setTextColor(28, 36, 39);
-
-    const lines = doc.splitTextToSize(String(item[1]), cw - 5);
-
-    if (lines.length > 2) {
-      throw new Error(
-        'An employee detail is too long for the information table.'
-      );
-    }
-
-    doc.text(lines, xx + 2.5, yy + 7);
-  });
-
-  pdfState.y = y + (rh * 3) + 4;
-}
-
-// --------------------------------------------------
-// ACCEPTANCE AND AUTHORISED SIGNATORY
-// --------------------------------------------------
-
-function addAcceptance(doc, d) {
-  addSectionHeading(doc, '7. Employee Acceptance');
-
-  addParagraph(
-    doc,
-    'I acknowledge that I have read, understood and accepted the terms and conditions mentioned in this offer letter and agree to follow the policies and procedures of E-Tunes Experience Management.',
-    {
-      size: 8.5,
-      leading: 4.1,
-      after: 5
-    }
-  );
-
-  addParagraph(
-    doc,
-    'Employee Signature: __________________________________',
-    {
-      size: 8.5,
-      leading: 4.1,
-      after: 1.5
-    }
-  );
-
-  addParagraph(
-    doc,
-    'Name: ' + d.name,
-    {
-      size: 8.5,
-      leading: 4.1,
-      after: 1.5
-    }
-  );
-
-  addParagraph(
-    doc,
-    'Date: __________________________________',
-    {
-      size: 8.5,
-      leading: 4.1,
-      after: 6
-    }
-  );
-
-  ensureSpace(doc, 32);
-
-  addParagraph(
-    doc,
-    'FOR E-TUNES EXPERIENCE MANAGEMENT',
-    {
-      size: 8.5,
-      leading: 4.2,
-      bold: true,
-      color: [6, 59, 99],
-      after: 5
-    }
-  );
-
-  addParagraph(
-    doc,
-    'Aqeeb Shariff',
-    {
-      size: 9,
-      leading: 4.3,
-      bold: true,
-      after: 1
-    }
-  );
-
-  addParagraph(
-    doc,
-    'Human Resources',
-    {
-      size: 8.2,
-      leading: 4,
-      after: 1
-    }
-  );
-
-  if (d.email) {
-    addParagraph(doc, d.email, {
-      size: 8.2,
-      leading: 4,
-      after: 1
-    });
+  if (y + requiredSpace > PAGE.bottom) {
+    y = addPage(doc, false);
   }
 
-  if (d.phone) {
-    addParagraph(doc, d.phone, {
-      size: 8.2,
-      leading: 4,
-      after: 1
-    });
-  }
+  doc.setTextColor(38, 54, 62);
+
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(10);
+  doc.text(SIGNATORY.name, PAGE.left, y);
+  y += 5.5;
+
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(9);
+  doc.text(SIGNATORY.designation, PAGE.left, y);
+  y += 5;
+
+  doc.text(SIGNATORY.company, PAGE.left, y);
+  y += 5;
+
+  doc.text(SIGNATORY.email, PAGE.left, y);
+  y += 5;
+
+  doc.text(SIGNATORY.phone, PAGE.left, y);
+  y += 9;
+
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(9.5);
+  doc.text(SIGNATORY.label, PAGE.left, y);
+  y += 7;
+
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(9);
+  doc.text(SIGNATORY.date, PAGE.left, y);
+
+  doc.setTextColor(38, 54, 62);
+
+  return y + 8;
 }
-
-// --------------------------------------------------
-// BUILD COMPLETE PDF
-// --------------------------------------------------
-
-function buildPDF(d) {
-  const doc = new window.jspdf.jsPDF({
-    unit: 'mm',
-    format: 'a4',
-    orientation: 'portrait',
-    compress: true
-  });
-
-  // PAGE 1: APPOINTMENT INTRODUCTION
-  addPage(doc, true);
-
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(15);
-  doc.setTextColor(6, 59, 99);
-
-  doc.text('LETTER OF APPOINTMENT', 105, pdfState.y, {
-    align: 'center'
-  });
-
-  pdfState.y += 14;
-
-addEmployeeTable(doc, d);
-
-pdfState.y += 2;
-
-addParagraph(doc, 'Dear ' + d.name + ',', {
-  size: 8.7,
-  leading: 4.2,
-  after: 3
-});
-
-  addParagraph(
-    doc,
-    'We are pleased to offer you the position of ' +
-      d.designation +
-      ' at E-Tunes Experience Management.',
-    {
-      size: 8.5,
-      leading: 4.1,
-      after: 2
-    }
-  );
-
-  addParagraph(
-    doc,
-    'Your date of joining will be ' +
-      d.joining +
-      '. You will report to the appropriate reporting manager of E-Tunes Experience Management. Your work location will be ' +
-      d.location +
-      '.',
-    {
-      size: 8.5,
-      leading: 4.1,
-      after: 2
-    }
-  );
-
-  addParagraph(
-    doc,
-    'We believe that your skills, qualifications and experience are suitable for this position, and we look forward to your contribution and growth with our organization.',
-    {
-      size: 8.5,
-      leading: 4.1,
-      after: 3
-    }
-  );
-
-  const sections = getSections(d);
-
-  // Sections 1–7 flow automatically over as many pages as needed.
-  sections.forEach(section => {
-    if (section.title === '7. Employee Acceptance') {
-      addAcceptance(doc, d);
-      return;
-    }
-
-    addSectionHeading(doc, section.title);
-
-    section.content.forEach(item => {
-      addContentItem(doc, item);
-    });
-
-    pdfState.y += 1.5;
-  });
-
-  return doc;
-}
-
-// --------------------------------------------------
-// DOWNLOAD
-// --------------------------------------------------
-
-async function generate() {
-  try {
-    if (!window.jspdf?.jsPDF) {
-      throw new Error(
-        'PDF library could not load. Check your internet connection and refresh.'
-      );
-    }
-
-    const d = getData();
-    validate(d);
-
-    setMessage('Preparing your appointment letter...');
-
-    if (!state.letterhead || !state.continuation) {
-      const loaded = await loadAssets();
-
-      if (!loaded) {
-        throw new Error(
-          'Please check your two stationery images in the assets folder.'
-        );
-      }
-    }
-
-    const doc = buildPDF(d);
-
-    const filename =
-      (d.empId + '_' + d.name)
-        .replace(/[^a-z0-9_-]+/gi, '_') +
-      '_Appointment_Letter.pdf';
-
-    doc.save(filename);
-
-    setMessage(
-      'Downloaded successfully: ' +
-      filename +
-      ' (' + doc.getNumberOfPages() + ' pages)'
-    );
-  } catch (error) {
-    setMessage(error.message);
-  }
-}
-
-// --------------------------------------------------
-// PREVIEW
-// --------------------------------------------------
 
 function escapeHTML(value) {
-  return String(value).replace(/[&<>"']/g, char => ({
-    '&': '&amp;',
-    '<': '&lt;',
-    '>': '&gt;',
-    '"': '&quot;',
-    "'": '&#39;'
+  return String(value || "").replace(/[&<>"']/g, char => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#039;"
   })[char]);
 }
 
-function preview() {
-  try {
-    const d = getData();
-    validate(d);
+/* =========================================================
+   LOGIN
+   ========================================================= */
 
-    const sections = getSections(d);
+function showApplication(user) {
+  currentUser = user;
 
-    const intro = `
-      <h3>LETTER OF APPOINTMENT</h3>
-      <p><b>EMPLOYEE ID:</b> ${escapeHTML(d.empId)}</p>
-      <p><b>EMPLOYEE NAME:</b> ${escapeHTML(d.name)}</p>
-      <p><b>DESIGNATION:</b> ${escapeHTML(d.designation)}</p>
-      <p><b>DEPARTMENT:</b> ${escapeHTML(d.department)}</p>
-      <p><b>DATE OF JOINING:</b> ${escapeHTML(d.joining)}</p>
-      <p><b>ISSUE DATE:</b> ${escapeHTML(d.issue)}</p>
-      <hr>
-      <p>Dear ${escapeHTML(d.name)},</p>
-      <p>We are pleased to offer you the position of <b>${escapeHTML(d.designation)}</b> at E-Tunes Experience Management.</p>
-      <p>Your date of joining will be ${escapeHTML(d.joining)}. You will report to the appropriate reporting manager of E-Tunes Experience Management. Your work location will be ${escapeHTML(d.location)}.</p>
-      <p>We believe that your skills, qualifications and experience are suitable for this position, and we look forward to your contribution and growth with our organization.</p>
-    `;
-
-    const renderSection = section => {
-      const items = section.content.map(item => {
-        const text = escapeHTML(item.text);
-
-        if (item.type === 'bullet') {
-          return `<p>• ${text}</p>`;
-        }
-
-        if (item.type === 'subheading') {
-          return `<p><b>${text}</b></p>`;
-        }
-
-        if (item.type === 'highlight') {
-          return `<p><b>${text}</b></p>`;
-        }
-
-        return `<p>${text}</p>`;
-      }).join('');
-
-      return `<h4>${escapeHTML(section.title)}</h4>${items}`;
-    };
-
-    $('p1').innerHTML =
-      intro +
-      sections.slice(0, 3).map(renderSection).join('');
-
-    $('p2').innerHTML =
-      sections.slice(3).map(renderSection).join('') +
-      `<h4>Employee Acceptance</h4>
-       <p>I acknowledge that I have read, understood and accepted the terms and conditions mentioned in this offer letter and agree to follow the policies and procedures of E-Tunes Experience Management.</p>
-       <p>Employee Signature: ______________________________</p>
-       <p>Name: ${escapeHTML(d.name)}</p>
-       <p>Date: ______________________________</p>
-       <p><b>FOR E-TUNES EXPERIENCE MANAGEMENT</b></p>
-       <p><b>Aqeeb Shariff</b><br>Human Resources<br>${escapeHTML(d.email)}<br>${escapeHTML(d.phone)}</p>`;
-
-    $('previewBox').hidden = false;
-    $('previewBox').scrollIntoView({ behavior: 'smooth' });
-
-    setMessage(
-      'Preview prepared. The downloaded PDF will paginate automatically.'
-    );
-  } catch (error) {
-    setMessage(error.message);
+  if ($("loginScreen")) {
+    $("loginScreen").hidden = true;
+    $("loginScreen").style.display = "none";
   }
+
+  if ($("appShell")) {
+    $("appShell").hidden = false;
+    $("appShell").style.display = "block";
+  }
+
+  if ($("loggedInName")) {
+    $("loggedInName").textContent = user.displayName;
+  }
+
+  showView("dashboardView");
 }
 
-// --------------------------------------------------
-// BUTTON EVENTS
-// --------------------------------------------------
+function logout() {
+  currentUser = null;
 
-$('preview').addEventListener('click', preview);
-$('download').addEventListener('click', generate);
+  if ($("appShell")) {
+    $("appShell").hidden = true;
+    $("appShell").style.display = "none";
+  }
 
-// --------------------------------------------------
-// OPTIONAL STATIONERY UPLOAD OVERRIDE
-// --------------------------------------------------
+  if ($("loginScreen")) {
+    $("loginScreen").hidden = false;
+    $("loginScreen").style.display = "";
+  }
 
-['letterhead', 'continuation'].forEach(id => {
-  $(id).addEventListener('change', async event => {
-    const file = event.target.files[0];
+  if ($("loginPassword")) $("loginPassword").value = "";
+  if ($("loginUsername")) $("loginUsername").value = "";
 
-    if (!file) return;
+  setMessage("loginMessage", "");
 
-    try {
-      const data = await new Promise((resolve, reject) => {
-        const reader = new FileReader();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
 
-        reader.onload = () => resolve(reader.result);
-        reader.onerror = reject;
-        reader.readAsDataURL(file);
-      });
+const loginForm = $("loginForm");
 
-      state[id] = {
-        data,
-        width: 0,
-        height: 0
-      };
+if (loginForm) {
+  loginForm.addEventListener("submit", function(event) {
+    event.preventDefault();
 
-      $('assetStatus').textContent =
-        'Custom stationery artwork loaded for this session.';
-    } catch {
-      setMessage('Unable to read the selected image.');
+    const username = val("loginUsername").toLowerCase();
+    const password = val("loginPassword");
+
+    const user = USERS.find(account =>
+      account.username.toLowerCase() === username &&
+      account.password === password
+    );
+
+    if (!user) {
+      setMessage("loginMessage", "Invalid username or password.");
+      return;
     }
+
+    setMessage("loginMessage", "");
+    showApplication(user);
+  });
+}
+
+if ($("logoutButton")) {
+  $("logoutButton").addEventListener("click", logout);
+}
+
+/* =========================================================
+   NAVIGATION
+   ========================================================= */
+
+const VIEW_TITLES = {
+  dashboardView: "Dashboard",
+  appointmentView: "Offer Letter Generator",
+  salaryView: "Salary Slip Generator",
+  experienceView: "Experience & Relieving Letter Generator",
+  relievingView: "Relieving Letter Generator"
+};
+
+function showView(viewId) {
+  if (!VIEW_TITLES[viewId]) return;
+
+  document.querySelectorAll(".view").forEach(view => {
+    const isActive = view.id === viewId;
+    view.hidden = !isActive;
+    view.style.display = isActive ? "block" : "none";
+  });
+
+  document.querySelectorAll(".nav-button").forEach(button => {
+    button.classList.toggle("active", button.dataset.view === viewId);
+  });
+
+  window.scrollTo({
+    top: 0,
+    behavior: "smooth"
+  });
+}
+
+document.querySelectorAll("[data-view]").forEach(button => {
+  button.addEventListener("click", () => {
+    if (!currentUser) return;
+    showView(button.dataset.view);
   });
 });
 
-// Load the default artwork when the website opens.
-loadAssets();
+document.querySelectorAll("[data-open-view]").forEach(button => {
+  button.addEventListener("click", () => {
+    if (!currentUser) return;
+    showView(button.dataset.openView);
+  });
+});
+
+/* =========================================================
+   OFFER LETTER - E-TUNES EXPERIENCE MANAGEMENT
+   ========================================================= */
+
+function getOfferData() {
+  return {
+    name: val("name"),
+    empId: val("empId"),
+    designation: val("designation"),
+    department: val("department"),
+    joining: val("joining"),
+    issue: val("issue"),
+    salary: numberVal("salary"),
+    location: val("location"),
+    email: val("email"),
+    phone: val("phone")
+  };
+}
+
+function validateOffer(data) {
+  if (
+    !data.name ||
+    !data.empId ||
+    !data.designation ||
+    !data.joining ||
+    !data.issue
+  ) {
+    setMessage("message", "Please complete the required employee details.");
+    return false;
+  }
+
+  if (data.salary <= 0) {
+    setMessage("message", "Please enter a valid monthly salary.");
+    return false;
+  }
+
+  return true;
+}
+
+function getOfferSections(data) {
+  const monthly = Math.round(data.salary);
+  const annual = monthly * 12;
+
+  return [
+    {
+      title: "1. Compensation Details",
+      paragraphs: [
+        "Your annual Cost to Company (CTC) will be " +
+        rupeeAmount(annual) + " (" + amountInWords(annual) +
+        ") per annum.",
+
+        "Your monthly gross salary will be " +
+        rupeeAmount(monthly) + " (" + amountInWords(monthly) + ").",
+
+        "The salary cycle will be from the 1st day to the last day of each calendar month. Salary will be paid on the 15th day of the following month, subject to applicable payroll processing.",
+
+        "A monthly deduction of Rs. 300/- towards the Medical Insurance premium will be made from your salary."
+      ]
+    },
+
+    {
+      title: "2. Employment Terms",
+      paragraphs: [
+        "You will be employed on a full-time basis with " + COMPANY_NAME + ".",
+
+        "You will be on probation for a period of one year from your date of joining. Your performance and suitability will be reviewed during this period. Confirmation of employment will be communicated to you in writing by the management.",
+
+        "Your working schedule will be six days a week, from 10:00 AM to 7:00 PM, with one rotational weekly off.",
+
+        "You are required to comply with all company rules, regulations, policies, procedures and instructions issued by the management from time to time.",
+
+        "A mandatory notice period of 15 days is applicable in the event of resignation. Any waiver or reduction of the notice period must be approved by the management in writing. Where permitted by applicable law and the employment terms, the company may recover the applicable amount for an unserved notice period. Full and final settlement will be processed after completion of the required handover and clearance formalities."
+      ]
+    },
+
+    {
+      title: "3. Documentation & Verification",
+      paragraphs: [
+        "You are required to submit the following documents within one week of joining:",
+        "1. One recent passport-size photograph.",
+        "2. Aadhaar Card.",
+        "3. PAN Card.",
+        "4. Bank account details.",
+        "5. Last three months' salary slips or bank statements, if applicable.",
+        "6. Previous employer's offer letter, experience letter and relieving letter, wherever applicable.",
+        "7. Educational qualification marksheets and certificates.",
+        "All documents and information submitted will be subject to verification. Failure to submit the required documents or any discrepancy identified during verification may be dealt with in accordance with company policy and applicable law."
+      ]
+    },
+
+    {
+      title: "4. Dress Code Policy",
+      paragraphs: [
+        "Monday to Thursday - Formal Wear",
+        "Men: Formal shirts and trousers with formal shoes. Clothing must be clean, neat and properly maintained.",
+        "Women: Formal shirts, trousers, formal tops, kurtas or other appropriate formal office attire. Clothing must be professional and suitable for the workplace.",
+        "Friday to Sunday - Smart Casual Wear",
+        "Men: Smart casual shirts, polo T-shirts, appropriate trousers or jeans and clean footwear.",
+        "Women: Smart casual tops, kurtas, trousers, jeans or other appropriate casual office attire.",
+        "All employees are expected to maintain a neat and professional appearance. Clothing that is inappropriate for a professional workplace is not permitted. Management may issue further instructions regarding dress standards whenever required."
+      ]
+    },
+
+    {
+      title: "5. Week Off / Leave / Paid Leave Policy",
+      paragraphs: [
+        "1. Employees will follow a six-day working schedule with one rotational weekly off, as assigned by management.",
+        "2. Planned leave must be requested in advance and approved by the reporting manager or management.",
+        "3. Leave taken without approval or beyond the available leave entitlement may be treated as unpaid leave, subject to company policy and applicable law.",
+        "4. Weekly offs will be assigned on a rotational basis depending on business and operational requirements.",
+        "5. Employees required to work on an assigned weekly off may be considered for a compensatory off, subject to prior approval and company policy.",
+        "6. Sandwich leave may be applied when leave is taken around weekly offs or holidays, in accordance with the company's applicable leave policy and law.",
+        "7. Employees may avail up to two half-days or early exits in a month, subject to prior approval. Early exit requests will be considered only after 5:00 PM and must be approved by the reporting manager.",
+        "8. Annual salary reviews may be conducted based on performance, attendance, business requirements and management approval. A salary revision is not automatic.",
+        "9. Paid leave eligibility will begin after confirmation of employment, subject to the company's leave policy and applicable statutory requirements.",
+        "10. Employees must complete the prescribed separation process and clearance formalities before leaving the organisation.",
+        "11. Experience, relieving or other employment-related letters may not be issued where an employee leaves before completing six months of service or leaves without following the required separation process, subject to applicable law.",
+        "12. A mandatory notice period of 15 days applies to resignation unless otherwise waived or modified in writing by management.",
+        "13. Leave requests must be properly communicated. Unauthorised absence may be dealt with under the company's attendance and disciplinary policies.",
+        "14. A replacement employee ID card, if lost or damaged, will attract a charge of Rs. 500/-, subject to company policy."
+      ]
+    },
+
+    {
+      title: "6. Work Practice Policy",
+      paragraphs: [
+        "The standard work schedule will be six days per week, with one rotational weekly off assigned by management.",
+        "Working hours will be from 10:00 AM to 7:00 PM, unless otherwise communicated by management.",
+        "Weekly offs and work schedules may be adjusted according to operational and business requirements.",
+        "Work on public holidays may be required depending on business needs. Any applicable adjustment or compensatory arrangement will be governed by company policy and applicable law.",
+        "The salary cycle will run from the 1st to the last day of each month, with salary normally paid on the 15th of the following month.",
+        "Full and final settlement will normally be processed within 60 to 90 days after completion of handover, return of company property and all required clearance formalities, subject to applicable law."
+      ]
+    },
+
+    {
+      title: "7. Employee Acceptance",
+      paragraphs: [
+        "I acknowledge that I have read, understood and accepted the terms and conditions stated in this letter of appointment. I agree to abide by the policies, procedures and rules of " + COMPANY_NAME + " as communicated to me from time to time.",
+        "I confirm that the information and documents provided by me are true and correct to the best of my knowledge.",
+        "Employee Name: " + data.name,
+        "Employee Signature: __________________________________",
+        "Date: __________________________________"
+      ]
+    }
+  ];
+}
+
+function addOfferEmployeeTable(doc, data, y) {
+  const rows = [
+    ["EMPLOYEE ID", data.empId, "DATE OF JOINING", dateFmt(data.joining)],
+    ["EMPLOYEE NAME", data.name, "ISSUE DATE", dateFmt(data.issue)],
+    ["DESIGNATION", data.designation, "DEPARTMENT", data.department]
+  ];
+
+  const x = PAGE.left;
+  const rowHeight = 13;
+  const colWidths = [28, 54, 30, 56];
+
+  doc.setDrawColor(205, 218, 222);
+  doc.setFontSize(8);
+
+  rows.forEach(row => {
+    let currentX = x;
+
+    row.forEach((cell, cellIndex) => {
+      const cellWidth = colWidths[cellIndex];
+
+      if (cellIndex % 2 === 0) {
+        doc.setFillColor(239, 246, 247);
+        doc.rect(currentX, y, cellWidth, rowHeight, "FD");
+        doc.setFont("helvetica", "bold");
+        doc.setTextColor(18, 59, 80);
+      } else {
+        doc.setFillColor(255, 255, 255);
+        doc.rect(currentX, y, cellWidth, rowHeight, "FD");
+        doc.setFont("helvetica", "normal");
+        doc.setTextColor(38, 54, 62);
+      }
+
+      const lines = doc.splitTextToSize(String(cell || "-"), cellWidth - 3);
+      doc.text(lines.slice(0, 2), currentX + 1.5, y + 5);
+
+      currentX += cellWidth;
+    });
+
+    y += rowHeight;
+  });
+
+  doc.setTextColor(38, 54, 62);
+  return y + 7;
+}
+
+function buildOfferPDF(data) {
+  const doc = getPDF();
+  if (!doc) return;
+
+  let y = addPage(doc, true);
+
+  doc.setTextColor(18, 59, 80);
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(16);
+  doc.text("LETTER OF APPOINTMENT", 105, y, { align: "center" });
+
+  y += 15;
+  y = addOfferEmployeeTable(doc, data, y);
+
+  y = addParagraph(doc, "Dear " + data.name + ",", y, {
+    bold: true
+  });
+
+  y = addParagraph(
+    doc,
+    "We are pleased to offer you the position of " +
+    data.designation + " at " + COMPANY_NAME + ".",
+    y
+  );
+
+  const workLocation = data.location ||
+    "the work location assigned by the management";
+
+  y = addParagraph(
+    doc,
+    "Your date of joining will be " + dateFmt(data.joining) +
+    ". You will report to the reporting manager assigned by the management. Your work location will be " +
+    workLocation + ".",
+    y
+  );
+
+  y = addParagraph(
+    doc,
+    "We believe that your skills, qualifications and experience are suitable for this position. We look forward to your contribution, professional development and growth with our organisation.",
+    y
+  );
+
+  getOfferSections(data).forEach(section => {
+    y = addHeading(doc, section.title, y);
+
+    section.paragraphs.forEach(paragraph => {
+      y = addParagraph(doc, paragraph, y, {
+        fontSize: 9.5,
+        lineHeight: 4.8,
+        spacing: 2.5
+      });
+    });
+
+    y += 2;
+  });
+
+  if (y + 12 > PAGE.bottom) y = addPage(doc, false);
+
+  y = addParagraph(doc, "For " + COMPANY_NAME, y, {
+    bold: true
+  });
+
+  y += 5;
+  addSignatoryBlock(doc, y);
+
+  doc.save(
+    safeFileName(data.empId) + "_" +
+    safeFileName(data.name) + "_Appointment_Letter.pdf"
+  );
+
+  setMessage("message", "Appointment letter downloaded successfully.", true);
+}
+
+function previewOffer() {
+  const data = getOfferData();
+
+  if (!validateOffer(data)) return;
+
+  const p1 = $("p1");
+  const p2 = $("p2");
+  const sections = getOfferSections(data);
+
+  const workLocation = data.location ||
+    "the work location assigned by the management";
+
+  if (p1) {
+    p1.innerHTML = `
+      <div style="padding:25px 17px;font-family:Arial,sans-serif;color:#26363e">
+        <h3 style="text-align:center;color:#123b50;font-size:13px">
+          LETTER OF APPOINTMENT
+        </h3>
+        <hr>
+        <p><b>Employee Name:</b> ${escapeHTML(data.name)}</p>
+        <p><b>Employee ID:</b> ${escapeHTML(data.empId)}</p>
+        <p><b>Designation:</b> ${escapeHTML(data.designation)}</p>
+        <p><b>Department:</b> ${escapeHTML(data.department)}</p>
+        <p><b>Date of Joining:</b> ${dateFmt(data.joining)}</p>
+        <p><b>Issue Date:</b> ${dateFmt(data.issue)}</p>
+        <p>Dear ${escapeHTML(data.name)},</p>
+        <p>We are pleased to offer you the position of
+        ${escapeHTML(data.designation)} at ${escapeHTML(COMPANY_NAME)}.</p>
+        <p>Your date of joining will be ${dateFmt(data.joining)}.</p>
+        <p>Your work location will be ${escapeHTML(workLocation)}.</p>
+        <p>We believe that your skills, qualifications and experience
+        are suitable for this position. We look forward to your
+        contribution and growth with our organisation.</p>
+      </div>
+    `;
+  }
+
+  if (p2) {
+    p2.innerHTML = `
+      <div style="padding:25px 17px;font-family:Arial,sans-serif;color:#26363e">
+        ${sections.map(section => `
+          <h4 style="color:#123b50">${escapeHTML(section.title)}</h4>
+          ${section.paragraphs.map(p =>
+            `<p>${escapeHTML(p)}</p>`
+          ).join("")}
+        `).join("")}
+        <p><b>For ${escapeHTML(COMPANY_NAME)}</b></p>
+        <p><b>${escapeHTML(SIGNATORY.name)}</b></p>
+        <p>${escapeHTML(SIGNATORY.designation)}</p>
+        <p>${escapeHTML(SIGNATORY.company)}</p>
+        <p>${escapeHTML(SIGNATORY.email)}</p>
+        <p>${escapeHTML(SIGNATORY.phone)}</p>
+        <p><b>${escapeHTML(SIGNATORY.label)}</b></p>
+        <p>${escapeHTML(SIGNATORY.date)}</p>
+      </div>
+    `;
+
+    p2.classList.remove("hidden");
+    p2.hidden = false;
+  }
+
+  if ($("previewBox")) {
+    $("previewBox").hidden = false;
+    $("previewBox").style.display = "block";
+  }
+
+  setMessage("message", "Preview updated.", true);
+}
+
+if ($("preview")) {
+  $("preview").addEventListener("click", previewOffer);
+}
+
+if ($("download")) {
+  $("download").addEventListener("click", () => {
+    const data = getOfferData();
+    if (!validateOffer(data)) return;
+    buildOfferPDF(data);
+  });
+}
+
+/* =========================================================
+   OPTIONAL STATIONERY OVERRIDES
+   ========================================================= */
+
+if ($("letterhead")) {
+  $("letterhead").addEventListener("change", async event => {
+    const file = event.target.files[0];
+    if (!file) return;
+
+    try {
+      pdfState.letterhead = await loadImage(URL.createObjectURL(file));
+      setMessage("message", "Letterhead updated for this session.", true);
+    } catch (error) {
+      setMessage("message", "Could not load the selected letterhead.");
+    }
+  });
+}
+
+if ($("continuation")) {
+  $("continuation").addEventListener("change", async event => {
+    const file = event.target.files[0];
+    if (!file) return;
+
+    try {
+      pdfState.continuation = await loadImage(URL.createObjectURL(file));
+      setMessage("message", "Continuation page updated for this session.", true);
+    } catch (error) {
+      setMessage("message", "Could not load the selected continuation page.");
+    }
+  });
+}
+
+/* =========================================================
+   SALARY SLIP - E-TUNES EXPERIENCE MANAGEMENT
+   ========================================================= */
+
+function getSalaryTotals() {
+  const earnings =
+    numberVal("basicPay") +
+    numberVal("hraPay") +
+    numberVal("allowancePay") +
+    numberVal("bonusPay");
+
+  const deductions =
+    numberVal("pfDeduction") +
+    numberVal("taxDeduction") +
+    numberVal("otherDeduction");
+
+  return {
+    gross: earnings,
+    deductions,
+    net: earnings - deductions
+  };
+}
+
+function updateSalaryPreview() {
+  const totals = getSalaryTotals();
+
+  if ($("grossPreview")) {
+    $("grossPreview").textContent = money(totals.gross);
+  }
+
+  if ($("deductionPreview")) {
+    $("deductionPreview").textContent = money(totals.deductions);
+  }
+
+  if ($("netPreview")) {
+    $("netPreview").textContent = money(totals.net);
+  }
+}
+
+[
+  "basicPay",
+  "hraPay",
+  "allowancePay",
+  "bonusPay",
+  "pfDeduction",
+  "taxDeduction",
+  "otherDeduction"
+].forEach(id => {
+  if ($(id)) {
+    $(id).addEventListener("input", updateSalaryPreview);
+  }
+});
+
+function downloadSalarySlip() {
+  const name = val("salaryName");
+  const empId = val("salaryEmpId");
+  const month = val("salaryMonth");
+
+  if (!name || !empId || !month) {
+    setMessage(
+      "salaryMessage",
+      "Please enter employee name, employee ID and salary month."
+    );
+    return;
+  }
+
+  const totals = getSalaryTotals();
+
+  if (totals.net < 0) {
+    setMessage("salaryMessage", "Deductions cannot exceed gross earnings.");
+    return;
+  }
+
+  const doc = getPDF();
+  if (!doc) return;
+
+  let y = addPage(doc, true);
+
+  doc.setTextColor(18, 59, 80);
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(16);
+  doc.text("SALARY SLIP", 105, y, { align: "center" });
+
+  y += 16;
+
+  doc.setFontSize(10);
+  doc.setTextColor(38, 54, 62);
+
+  addLabelValue(doc, "Employee Name:", name, PAGE.left, y);
+  y += 9;
+  addLabelValue(doc, "Employee ID:", empId, PAGE.left, y);
+  y += 9;
+  addLabelValue(doc, "Designation:", val("salaryDesignation"), PAGE.left, y);
+  y += 9;
+  addLabelValue(doc, "Department:", val("salaryDepartment"), PAGE.left, y);
+  y += 9;
+  addLabelValue(doc, "Salary Month:", month, PAGE.left, y);
+  y += 9;
+  addLabelValue(doc, "Issue Date:", dateFmt(val("salaryIssueDate")), PAGE.left, y);
+
+  y += 15;
+
+  function salaryRow(label, amount, bold = false, fill = false) {
+    if (fill) {
+      doc.setFillColor(239, 246, 247);
+      doc.rect(PAGE.left, y - 5, PAGE.right - PAGE.left, 10, "F");
+    }
+
+    doc.setFont("helvetica", bold ? "bold" : "normal");
+    doc.setFontSize(9);
+    doc.text(label, PAGE.left + 3, y);
+    doc.text(money(amount), PAGE.right - 3, y, { align: "right" });
+    y += 11;
+  }
+
+  y = addHeading(doc, "EARNINGS", y);
+  salaryRow("Basic Salary", numberVal("basicPay"));
+  salaryRow("HRA", numberVal("hraPay"));
+  salaryRow("Other Allowances", numberVal("allowancePay"));
+  salaryRow("Bonus / Incentives", numberVal("bonusPay"));
+  salaryRow("Gross Earnings", totals.gross, true, true);
+
+  y += 8;
+  y = addHeading(doc, "DEDUCTIONS", y);
+  salaryRow("Provident Fund", numberVal("pfDeduction"));
+  salaryRow("Tax", numberVal("taxDeduction"));
+  salaryRow("Other Deductions", numberVal("otherDeduction"));
+  salaryRow("Total Deductions", totals.deductions, true, true);
+
+  y += 8;
+  y = addHeading(doc, "NET SALARY", y);
+  salaryRow("Net Pay", totals.net, true, true);
+
+  y += 12;
+  doc.setFont("helvetica", "italic");
+  doc.setFontSize(8);
+  doc.text("This is a computer-generated salary statement.", PAGE.left, y);
+
+  y += 12;
+  addSignatoryBlock(doc, y);
+
+  doc.save(
+    safeFileName(empId) + "_" +
+    safeFileName(name) + "_Salary_Slip.pdf"
+  );
+
+  setMessage("salaryMessage", "Salary slip downloaded successfully.", true);
+}
+
+if ($("salaryDownload")) {
+  $("salaryDownload").addEventListener("click", downloadSalarySlip);
+}
+
+/* =========================================================
+   EXPERIENCE & RELIEVING LETTER
+   E-TUNES EXPERIENCE MANAGEMENT
+   ========================================================= */
+
+function downloadExperienceLetter() {
+  const name = val("experienceName");
+  const empId = val("experienceEmpId");
+  const designation = val("experienceDesignation");
+  const joining = val("experienceJoining");
+  const resignation = val("experienceResignation");
+  const lastDay = val("experienceLastDay");
+  const issueDate = val("experienceIssueDate");
+
+  if (!name || !designation || !joining || !lastDay) {
+    setMessage(
+      "experienceMessage",
+      "Please enter employee name, designation, joining date and last working date."
+    );
+    return;
+  }
+
+  const doc = getPDF();
+  if (!doc) return;
+
+  let y = addPage(doc, true);
+
+  doc.setTextColor(18, 59, 80);
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(15);
+  doc.text("EXPERIENCE AND RELIEVING LETTER", 105, y, {
+    align: "center"
+  });
+
+  y += 18;
+
+  y = addParagraph(doc, "Date: " + dateFmt(issueDate), y);
+  y += 5;
+
+  y = addParagraph(doc, "Employee Name: " + name, y, {
+    bold: true
+  });
+
+  y = addParagraph(doc, "Designation: " + designation, y);
+  y = addParagraph(doc, "Date of Joining: " + dateFmt(joining), y);
+
+  if (empId) {
+    y = addParagraph(doc, "Employee ID: " + empId, y);
+  }
+
+  y += 5;
+
+  const firstName = name.trim().split(/\s+/)[0];
+
+  y = addParagraph(doc, "Dear " + firstName + ",", y, {
+    bold: true
+  });
+
+  y = addParagraph(
+    doc,
+    "This is with reference to your resignation letter dated " +
+    dateFmt(resignation || lastDay) +
+    ". The management has accepted your resignation.",
+    y
+  );
+
+  y = addParagraph(
+    doc,
+    "You are hereby relieved from the services of " + COMPANY_NAME +
+    " from your position as " + designation +
+    ", effective " + dateFmt(lastDay) + ".",
+    y
+  );
+
+  y = addParagraph(
+    doc,
+    "The team at " + COMPANY_NAME +
+    " has no doubt that your skills and professionalism will propel you forward in your future endeavours.",
+    y
+  );
+
+  y = addParagraph(
+    doc,
+    "Your full and final settlement and clearance formalities will be handled in accordance with company policy and applicable requirements.",
+    y
+  );
+
+  y = addParagraph(
+    doc,
+    COMPANY_NAME +
+    " wishes you all the very best in your future endeavours.",
+    y
+  );
+
+  y = addParagraph(
+    doc,
+    "Please acknowledge receipt of this letter.",
+    y
+  );
+
+  y += 10;
+
+  y = addParagraph(doc, "Thanks & Regards,", y, {
+    bold: true
+  });
+
+  y += 12;
+  addSignatoryBlock(doc, y);
+
+  doc.save(
+    safeFileName(empId || name) +
+    "_Experience_and_Relieving_Letter.pdf"
+  );
+
+  setMessage(
+    "experienceMessage",
+    "Experience and relieving letter downloaded successfully.",
+    true
+  );
+}
+
+if ($("experienceDownload")) {
+  $("experienceDownload").addEventListener("click", downloadExperienceLetter);
+}
+
+/* =========================================================
+   SEPARATE RELIEVING LETTER
+   E-TUNES EXPERIENCE MANAGEMENT
+   ========================================================= */
+
+function downloadRelievingLetter() {
+  const name = val("relievingName");
+  const empId = val("relievingEmpId");
+  const designation = val("relievingDesignation");
+  const department = val("relievingDepartment");
+  const joining = val("relievingJoining");
+  const resignation = val("resignationDate");
+  const lastDay = val("lastWorkingDate");
+  const issueDate = val("relievingIssueDate");
+  const remarks = val("relievingRemarks");
+
+  if (!name || !lastDay) {
+    setMessage(
+      "relievingMessage",
+      "Please enter employee name and last working date."
+    );
+    return;
+  }
+
+  const doc = getPDF();
+  if (!doc) return;
+
+  let y = addPage(doc, true);
+
+  doc.setTextColor(18, 59, 80);
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(16);
+  doc.text("RELIEVING LETTER", 105, y, { align: "center" });
+
+  y += 17;
+
+  y = addParagraph(doc, "Date: " + dateFmt(issueDate), y);
+  y += 5;
+
+  y = addParagraph(doc, "Dear " + name + ",", y, {
+    bold: true
+  });
+
+  y = addParagraph(
+    doc,
+    "This is to confirm that your resignation from " + COMPANY_NAME +
+    " has been accepted and that you have been relieved from your duties with effect from " +
+    dateFmt(lastDay) + ".",
+    y
+  );
+
+  if (joining) {
+    y = addParagraph(
+      doc,
+      "Your employment with the organisation commenced on " +
+      dateFmt(joining) + ".",
+      y
+    );
+  }
+
+  if (designation || department) {
+    y = addParagraph(
+      doc,
+      "Your last held designation was " +
+      (designation || "as recorded") +
+      (department ? " in the " + department + " department." : "."),
+      y
+    );
+  }
+
+  if (resignation) {
+    y = addParagraph(
+      doc,
+      "Your resignation was submitted on " + dateFmt(resignation) + ".",
+      y
+    );
+  }
+
+  y = addParagraph(
+    doc,
+    "We acknowledge your association with " + COMPANY_NAME +
+    " and wish you success in your future endeavours.",
+    y
+  );
+
+  if (remarks) {
+    y = addParagraph(doc, "Additional Remarks: " + remarks, y);
+  }
+
+  y += 13;
+
+  y = addParagraph(doc, "Thanks & Regards,", y, {
+    bold: true
+  });
+
+  y += 12;
+  addSignatoryBlock(doc, y);
+
+  doc.save(
+    safeFileName(empId || name) + "_Relieving_Letter.pdf"
+  );
+
+  setMessage("relievingMessage", "Relieving letter downloaded successfully.", true);
+}
+
+if ($("relievingDownload")) {
+  $("relievingDownload").addEventListener("click", downloadRelievingLetter);
+}
+
+/* =========================================================
+   INITIALISE
+   ========================================================= */
+
+function initialiseApplication() {
+  // Start with the login screen visible.
+  if ($("loginScreen")) {
+    $("loginScreen").hidden = false;
+    $("loginScreen").style.display = "";
+  }
+
+  if ($("appShell")) {
+    $("appShell").hidden = true;
+    $("appShell").style.display = "none";
+  }
+
+  // Show dashboard as the initial internal view.
+  document.querySelectorAll(".view").forEach(view => {
+    const isDashboard = view.id === "dashboardView";
+    view.hidden = !isDashboard;
+    view.style.display = isDashboard ? "block" : "none";
+  });
+
+  updateSalaryPreview();
+  loadAssets();
+}
+
+initialiseApplication();
