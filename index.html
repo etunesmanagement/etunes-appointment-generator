@@ -1,0 +1,321 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#123b50">
+  <title>E-Tunes | Appointment Letter Generator</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark">ET</div>
+        <div class="brand-copy">
+          <strong>E-TUNES</strong>
+          <span>EXPERIENCE MANAGEMENT</span>
+        </div>
+      </div>
+
+      <div class="topbar-label">
+        HUMAN RESOURCES
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="page-heading">
+      <div>
+        <p class="eyebrow">HR DOCUMENTS</p>
+        <h1>Appointment Letter Generator</h1>
+        <p class="subtitle">
+          Create and download professional employee appointment letters.
+        </p>
+      </div>
+
+      <div class="heading-tag">
+        <span class="status-dot"></span>
+        PDF DOCUMENT
+      </div>
+    </section>
+
+    <div class="main-grid">
+      <section class="form-panel">
+        <div class="panel-heading">
+          <div>
+            <h2>Employee Information</h2>
+            <p>Enter the employee details for the appointment letter.</p>
+          </div>
+          <span class="step-number">01</span>
+        </div>
+
+        <div class="form-section">
+          <h3>Personal & Employment Details</h3>
+
+          <div class="form-grid">
+            <div class="field">
+              <label for="name">Employee Name <span>*</span></label>
+              <input
+                type="text"
+                id="name"
+                placeholder="Enter employee name"
+                value="Home Sure"
+                required
+              >
+            </div>
+
+            <div class="field">
+              <label for="empId">Employee ID <span>*</span></label>
+              <input
+                type="text"
+                id="empId"
+                placeholder="Enter employee ID"
+                value="NEX13001"
+                required
+              >
+            </div>
+
+            <div class="field">
+              <label for="designation">Designation <span>*</span></label>
+              <input
+                type="text"
+                id="designation"
+                placeholder="Enter designation"
+                value="Customer Relationship Executive"
+                required
+              >
+            </div>
+
+            <div class="field">
+              <label for="department">Department <span>*</span></label>
+              <input
+                type="text"
+                id="department"
+                placeholder="Enter department"
+                value="Operations & Administration"
+                required
+              >
+            </div>
+
+            <div class="field">
+              <label for="joining">Date of Joining <span>*</span></label>
+              <input
+                type="date"
+                id="joining"
+                value="2026-12-15"
+                required
+              >
+            </div>
+
+            <div class="field">
+              <label for="issue">Issue Date <span>*</span></label>
+              <input
+                type="date"
+                id="issue"
+                value="2026-12-14"
+                required
+              >
+            </div>
+
+            <div class="field">
+              <label for="salary">Monthly Salary (₹) <span>*</span></label>
+              <input
+                type="number"
+                id="salary"
+                placeholder="Enter monthly salary"
+                value="3450"
+                min="1"
+                step="0.01"
+                required
+              >
+              <small>Annual CTC is calculated automatically.</small>
+            </div>
+
+            <div class="field">
+              <label for="location">Work Location <span>*</span></label>
+              <input
+                type="text"
+                id="location"
+                placeholder="Enter work location"
+                value="Borebank Road, Benson Town"
+                required
+              >
+            </div>
+          </div>
+        </div>
+
+        <div class="form-section">
+          <h3>HR Contact Details</h3>
+
+          <div class="form-grid">
+            <div class="field">
+              <label for="email">HR Email Address</label>
+              <input
+                type="email"
+                id="email"
+                value="Admin@etuneconsulting.in"
+                placeholder="Enter HR email"
+              >
+            </div>
+
+            <div class="field">
+              <label for="phone">HR Contact Number</label>
+              <input
+                type="tel"
+                id="phone"
+                value="+91 9066772453"
+                placeholder="Enter contact number"
+              >
+            </div>
+          </div>
+        </div>
+
+        <div class="form-section stationery-section">
+          <div class="section-title-row">
+            <div>
+              <h3>Official Company Stationery</h3>
+              <p>Default artwork is loaded from your assets folder.</p>
+            </div>
+            <span class="locked-label">LOCAL ASSETS</span>
+          </div>
+
+          <div class="stationery-list">
+            <div class="stationery-item">
+              <div class="stationery-icon">01</div>
+              <div class="stationery-info">
+                <strong>Page 1 Letterhead</strong>
+                <span>assets/letterhead.png</span>
+              </div>
+              <label class="upload-button" for="letterhead">
+                Change
+              </label>
+              <input
+                type="file"
+                id="letterhead"
+                accept="image/png,image/jpeg,image/webp"
+                hidden
+              >
+            </div>
+
+            <div class="stationery-item">
+              <div class="stationery-icon">02</div>
+              <div class="stationery-info">
+                <strong>Continuation Page</strong>
+                <span>assets/continuation_page.png</span>
+              </div>
+              <label class="upload-button" for="continuation">
+                Change
+              </label>
+              <input
+                type="file"
+                id="continuation"
+                accept="image/png,image/jpeg,image/webp"
+                hidden
+              >
+            </div>
+          </div>
+
+          <div class="asset-status" id="assetStatus" aria-live="polite">
+            Loading company stationery...
+          </div>
+        </div>
+
+        <div class="form-actions">
+          <button type="button" class="button button-secondary" id="preview">
+            <span class="button-icon">▤</span>
+            Preview Letter
+          </button>
+
+          <button type="button" class="button button-primary" id="download">
+            <span class="button-icon">↓</span>
+            Download PDF
+          </button>
+        </div>
+
+        <div class="message" id="message" role="status" aria-live="polite"></div>
+      </section>
+
+      <aside class="side-panel">
+        <div class="side-card">
+          <div class="side-card-heading">
+            <div class="side-icon">✓</div>
+            <h3>Document Includes</h3>
+          </div>
+
+          <ul class="feature-list">
+            <li>Employee information and appointment details</li>
+            <li>Compensation and salary information</li>
+            <li>Employment terms and probation</li>
+            <li>Documentation and verification</li>
+            <li>Dress code and leave policies</li>
+            <li>Work practice policy</li>
+            <li>Employee acceptance and HR authorisation</li>
+          </ul>
+        </div>
+
+        <div class="side-card process-card">
+          <h3>How it works</h3>
+
+          <div class="process-step">
+            <span>1</span>
+            <div>
+              <strong>Enter Details</strong>
+              <p>Fill in the employee information.</p>
+            </div>
+          </div>
+
+          <div class="process-step">
+            <span>2</span>
+            <div>
+              <strong>Preview Letter</strong>
+              <p>Review the generated letter content.</p>
+            </div>
+          </div>
+
+          <div class="process-step">
+            <span>3</span>
+            <div>
+              <strong>Download PDF</strong>
+              <p>Save the appointment letter directly.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="notice-card">
+          <strong>Company stationery</strong>
+          <p>
+            Your official letterhead and continuation-page artwork are used
+            as the background of the downloaded PDF.
+          </p>
+        </div>
+      </aside>
+    </div>
+
+    <section class="preview-panel" id="previewBox" hidden>
+      <div class="preview-heading">
+        <div>
+          <p class="eyebrow">DOCUMENT REVIEW</p>
+          <h2>Appointment Letter Preview</h2>
+          <p>This is a content preview. The downloaded PDF uses your stationery.</p>
+        </div>
+      </div>
+
+      <div class="preview-pages">
+        <article class="preview-page" id="p1"></article>
+        <article class="preview-page" id="p2"></article>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>E-TUNES EXPERIENCE MANAGEMENT</span>
+      <span>CONFIDENTIAL · HUMAN RESOURCES</span>
+    </footer>
+  </main>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
