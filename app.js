@@ -325,17 +325,15 @@ function addLabelValue(doc, label, value, x, y, labelWidth = 38) {
 */
 
 function addSignatoryBlock(doc, y) {
-  // Compact signature block to avoid unnecessary page breaks.
-  const imageWidth = 30;
+  // Compact block to keep the authorised signature with the document content.
+  const imageWidth = 18;
   const imageHeight = pdfState.signature
     ? imageWidth * (pdfState.signature.height / pdfState.signature.width)
     : 0;
-  const textHeight = 4.2 + 4 * 3.3;
-  const requiredSpace = imageHeight + textHeight + 4;
 
+  const requiredSpace = imageHeight + 1 + 3.4 + (4 * 2.5) + 1.5;
+  // Use the remaining space on this page; do not create a signature-only page.
   if (y + requiredSpace > PAGE.bottom) {
-    // Keep the block on the current page when it can fit with a small
-    // reduction in the gap above it; only add a page as a last resort.
     y = Math.max(y, PAGE.bottom - requiredSpace);
   }
 
@@ -350,31 +348,31 @@ function addSignatoryBlock(doc, y) {
       imageWidth,
       imageHeight
     );
-    y += imageHeight + 1.5;
+    y += imageHeight + 1;
   } else {
     doc.setFont("helvetica", "italic");
-    doc.setFontSize(7.5);
+    doc.setFontSize(6.5);
     doc.text("[Signature image missing: assets/aqeeb-signature.webp]", PAGE.left, y);
-    y += 5;
+    y += 4;
   }
 
   doc.setFont("helvetica", "bold");
-  doc.setFontSize(8.5);
+  doc.setFontSize(7.4);
   doc.text(SIGNATORY.name + " – " + SIGNATORY.label, PAGE.left, y);
-  y += 4.2;
+  y += 3.4;
 
   doc.setFont("helvetica", "normal");
-  doc.setFontSize(7.2);
+  doc.setFontSize(6.3);
   doc.text(SIGNATORY.designation, PAGE.left, y);
-  y += 3.3;
+  y += 2.5;
   doc.text(SIGNATORY.company, PAGE.left, y);
-  y += 3.3;
+  y += 2.5;
   doc.text(SIGNATORY.email, PAGE.left, y);
-  y += 3.3;
+  y += 2.5;
   doc.text(SIGNATORY.phone, PAGE.left, y);
 
   doc.setTextColor(38, 54, 62);
-  return y + 3;
+  return y + 1.5;
 }
 
 function escapeHTML(value) {
@@ -661,7 +659,7 @@ function addOfferEmployeeTable(doc, data, y) {
   ];
 
   const x = PAGE.left;
-  const rowHeight = 13;
+  const rowHeight = 11;
   const colWidths = [28, 54, 30, 56];
 
   doc.setDrawColor(205, 218, 222);
@@ -709,7 +707,7 @@ function buildOfferPDF(data) {
   doc.setFontSize(16);
   doc.text("LETTER OF APPOINTMENT", 105, y, { align: "center" });
 
-  y += 15;
+  y += 11;
   y = addOfferEmployeeTable(doc, data, y);
 
   y = addParagraph(doc, "Dear " + data.name + ",", y, {
@@ -745,16 +743,16 @@ function buildOfferPDF(data) {
 
     section.paragraphs.forEach(paragraph => {
       y = addParagraph(doc, paragraph, y, {
-        fontSize: 9.5,
-        lineHeight: 4.8,
-        spacing: 2.5
+        fontSize: 8.8,
+        lineHeight: 4.2,
+        spacing: 1.5
       });
     });
 
-    y += 2;
+    y += 1;
   });
 
-  if (y + 12 > PAGE.bottom) y = addPage(doc, false);
+  if (y + 5 + 25 > PAGE.bottom) y = addPage(doc, false);
 
   y = addParagraph(doc, "For " + COMPANY_NAME, y, {
     bold: true
