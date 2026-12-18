@@ -2,325 +2,381 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#090b20">
-<title>E-Tunes | Backend Infrastructure</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#090b18">
+  <title>E-Tunes | Backend Infrastructure</title>
 
-<style>
-* {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
-}
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
 
-body {
-  min-height: 100vh;
-  font-family: Inter, "Segoe UI", Arial, sans-serif;
-  color: #fff;
-  background:
-    radial-gradient(circle at 15% 15%, #372477 0, transparent 35%),
-    radial-gradient(circle at 90% 90%, #173e76 0, transparent 35%),
-    #090b20;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 25px;
-}
+    body {
+      min-height: 100vh;
+      font-family: "Segoe UI", Arial, sans-serif;
+      color: #fff;
+      background:
+        radial-gradient(circle at 15% 20%, rgba(104, 65, 255, .20), transparent 35%),
+        radial-gradient(circle at 85% 75%, rgba(0, 160, 255, .15), transparent 35%),
+        #090b18;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 35px 18px;
+    }
 
-.container {
-  width: 100%;
-  max-width: 1050px;
-  padding: 42px;
-  background: rgba(255,255,255,.075);
-  border: 1px solid rgba(255,255,255,.16);
-  border-radius: 25px;
-  backdrop-filter: blur(22px);
-  -webkit-backdrop-filter: blur(22px);
-  box-shadow: 0 30px 90px #0008;
-  animation: appear .7s ease;
-}
+    .container {
+      width: 100%;
+      max-width: 1050px;
+    }
 
-.top {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 15px;
-  flex-wrap: wrap;
-}
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 55px;
+      gap: 15px;
+    }
 
-.brand {
-  font-size: 15px;
-  font-weight: 800;
-  letter-spacing: 3px;
-}
+    .brand {
+      font-size: 17px;
+      font-weight: 800;
+      letter-spacing: 2px;
+    }
 
-.brand span {
-  color: #a78bfa;
-}
+    .brand span {
+      color: #9b83ff;
+    }
 
-.demo {
-  padding: 8px 15px;
-  border-radius: 30px;
-  background: #79551c;
-  color: #ffd98b;
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 1px;
-}
+    .demo-label {
+      border: 1px solid rgba(255,255,255,.14);
+      background: rgba(255,255,255,.06);
+      padding: 9px 15px;
+      border-radius: 30px;
+      color: #c6baff;
+      font-size: 11px;
+      letter-spacing: 1.5px;
+    }
 
-h1 {
-  font-size: clamp(30px,5vw,46px);
-  margin: 40px 0 8px;
-  letter-spacing: -1px;
-}
+    .hero {
+      text-align: center;
+      margin-bottom: 42px;
+    }
 
-.sub {
-  color: #aaaac5;
-  margin-bottom: 35px;
-  font-size: 14px;
-}
+    .eyebrow {
+      display: inline-block;
+      color: #a995ff;
+      background: rgba(142, 108, 255, .12);
+      border: 1px solid rgba(142, 108, 255, .25);
+      border-radius: 30px;
+      padding: 8px 17px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 2px;
+      margin-bottom: 22px;
+    }
 
-.grid {
-  display: grid;
-  grid-template-columns: repeat(2,1fr);
-  gap: 20px;
-}
+    h1 {
+      font-size: clamp(34px, 6vw, 58px);
+      line-height: 1.12;
+      font-weight: 800;
+      letter-spacing: -2px;
+      margin-bottom: 18px;
+    }
 
-.card {
-  padding: 27px;
-  border: 1px solid #ffffff20;
-  border-radius: 17px;
-  background: linear-gradient(145deg,#ffffff12,#ffffff05);
-  transition: .3s ease;
-}
+    h1 span {
+      background: linear-gradient(90deg, #a58bff, #54c9ff);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
 
-.card:hover {
-  transform: translateY(-5px);
-  border-color: #9b78ff;
-  box-shadow: 0 15px 35px #0004;
-}
+    .subtitle {
+      color: #9298b2;
+      font-size: 15px;
+      line-height: 1.8;
+      max-width: 590px;
+      margin: auto;
+    }
 
-.icon {
-  font-size: 30px;
-  margin-bottom: 17px;
-}
+    .status-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 20px;
+      margin-bottom: 25px;
+    }
 
-.card h2 {
-  font-size: 19px;
-  margin-bottom: 13px;
-}
+    .card {
+      background: rgba(255,255,255,.045);
+      border: 1px solid rgba(255,255,255,.10);
+      border-radius: 20px;
+      padding: 28px;
+      backdrop-filter: blur(20px);
+      box-shadow: 0 15px 50px rgba(0,0,0,.18);
+    }
 
-.status {
-  display: inline-block;
-  padding: 7px 13px;
-  border-radius: 30px;
-  font-size: 10px;
-  font-weight: 850;
-  letter-spacing: .7px;
-}
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 25px;
+    }
 
-.off {
-  background: #54252e;
-  color: #ff9ba9;
-}
+    .icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 14px;
+      display: grid;
+      place-items: center;
+      font-size: 22px;
+      background: rgba(139, 110, 255, .15);
+    }
 
-.info {
-  color: #aaaac5;
-  font-size: 13px;
-  line-height: 1.8;
-  margin-top: 15px;
-}
+    .status {
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 1px;
+      color: #ffb66e;
+      background: rgba(255, 166, 87, .10);
+      border: 1px solid rgba(255, 166, 87, .22);
+      border-radius: 30px;
+      padding: 8px 12px;
+    }
 
-.arch {
-  margin-top: 25px;
-  padding: 26px;
-  border: 1px solid #ffffff20;
-  border-radius: 17px;
-  background: #ffffff08;
-}
+    .card h2 {
+      font-size: 20px;
+      margin-bottom: 9px;
+    }
 
-.arch h2 {
-  font-size: 16px;
-  margin-bottom: 23px;
-}
+    .card p {
+      color: #9298b2;
+      font-size: 13px;
+      line-height: 1.7;
+    }
 
-.flow {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 16px;
-  flex-wrap: wrap;
-}
+    .architecture {
+      margin-top: 25px;
+      text-align: center;
+    }
 
-.node {
-  padding: 15px 25px;
-  border-radius: 12px;
-  background: #ffffff12;
-  border: 1px solid #ffffff25;
-  font-weight: 750;
-  font-size: 13px;
-}
+    .section-title {
+      color: #b7bdd2;
+      font-size: 11px;
+      letter-spacing: 2px;
+      font-weight: 700;
+      margin-bottom: 25px;
+    }
 
-.node.front {
-  color: #8ce9c0;
-  border-color: #47bd8b70;
-}
+    .flow {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 15px;
+      flex-wrap: wrap;
+    }
 
-.node.api {
-  border-color: #b28aff;
-  color: #d3baff;
-}
+    .flow-item {
+      min-width: 150px;
+      padding: 19px 22px;
+      border: 1px solid rgba(255,255,255,.12);
+      background: rgba(255,255,255,.045);
+      border-radius: 14px;
+    }
 
-.node.db {
-  border-color: #57b9ff;
-  color: #8bd4ff;
-}
+    .flow-item strong {
+      display: block;
+      font-size: 14px;
+      margin-bottom: 7px;
+    }
 
-.arrow {
-  color: #8585a8;
-  font-size: 23px;
-}
+    .flow-item small {
+      color: #8d94af;
+      font-size: 11px;
+    }
 
-.notice {
-  margin-top: 25px;
-  padding: 21px;
-  border-radius: 14px;
-  background: #66501b30;
-  border: 1px solid #d5a64b50;
-  color: #f5d99b;
-  font-size: 13px;
-  line-height: 1.9;
-}
+    .arrow {
+      color: #9077ff;
+      font-size: 23px;
+    }
 
-.notice strong {
-  font-size: 14px;
-}
+    .notice {
+      margin-top: 28px;
+      padding: 23px;
+      border-radius: 17px;
+      background: linear-gradient(
+        110deg,
+        rgba(125, 91, 255, .12),
+        rgba(44, 167, 255, .08)
+      );
+      border: 1px solid rgba(143, 120, 255, .20);
+      text-align: center;
+    }
 
-.footer {
-  text-align: center;
-  color: #777894;
-  font-size: 11px;
-  margin-top: 30px;
-  letter-spacing: 1px;
-}
+    .notice h3 {
+      font-size: 15px;
+      margin-bottom: 9px;
+      color: #c9bdff;
+    }
 
-@keyframes appear {
-  from {
-    opacity: 0;
-    transform: translateY(15px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
+    .notice p {
+      font-size: 13px;
+      color: #9ba2bd;
+      line-height: 1.8;
+    }
 
-@media(max-width:600px) {
-  body {
-    padding: 15px;
-  }
+    footer {
+      text-align: center;
+      margin-top: 35px;
+      color: #666d86;
+      font-size: 11px;
+      letter-spacing: .5px;
+    }
 
-  .container {
-    padding: 23px;
-  }
+    @media (max-width: 650px) {
+      .topbar {
+        margin-bottom: 42px;
+      }
 
-  .grid {
-    grid-template-columns: 1fr;
-  }
+      .brand {
+        font-size: 13px;
+      }
 
-  h1 {
-    margin-top: 30px;
-  }
+      .demo-label {
+        font-size: 9px;
+      }
 
-  .arrow {
-    transform: rotate(90deg);
-  }
+      .status-grid {
+        grid-template-columns: 1fr;
+      }
 
-  .flow {
-    gap: 12px;
-  }
+      .arrow {
+        transform: rotate(90deg);
+      }
 
-  .arch {
-    padding: 20px;
-  }
-}
+      .flow {
+        flex-direction: column;
+      }
 
-@media(prefers-reduced-motion:reduce) {
-  *,*::before,*::after {
-    animation:none !important;
-    transition:none !important;
-  }
-}
-</style>
+      .flow-item {
+        width: 100%;
+      }
+
+      .card {
+        padding: 23px;
+      }
+    }
+  </style>
 </head>
 
 <body>
 
-<main class="container">
+  <main class="container">
 
-  <div class="top">
-    <div class="brand">
-      E-TUNES <span>EXPERIENCE MANAGEMENT</span>
-    </div>
-    <div class="demo">TEMPORARY DEMO SCREEN</div>
-  </div>
+    <header class="topbar">
+      <div class="brand">
+        E-TUNES <span>EXPERIENCE MANAGEMENT</span>
+      </div>
 
-  <h1>Backend Infrastructure</h1>
-  <p class="sub">
-    System integration overview · HR Management Portal
-  </p>
+      <div class="demo-label">
+        TEMPORARY DEMO SCREEN
+      </div>
+    </header>
 
-  <section class="grid">
+    <section class="hero">
+      <div class="eyebrow">SYSTEM INFRASTRUCTURE</div>
 
-    <div class="card">
-      <div class="icon">⚡</div>
-      <h2>API Services</h2>
-      <span class="status off">NOT CONNECTED</span>
-      <p class="info">
-        API integration is required for secure communication
-        between the HR portal and backend services.
+      <h1>
+        Backend <span>Integration</span>
+      </h1>
+
+      <p class="subtitle">
+        Our HR Management Portal frontend is prepared.
+        Backend infrastructure integration is the next stage
+        required to enable complete system functionality.
       </p>
-    </div>
+    </section>
 
-    <div class="card">
-      <div class="icon">▤</div>
-      <h2>Database System</h2>
-      <span class="status off">NOT CONNECTED</span>
-      <p class="info">
-        Database integration is required for employee records,
-        document history and permanent data storage.
+    <section class="status-grid">
+
+      <div class="card">
+        <div class="card-top">
+          <div class="icon">⚡</div>
+          <div class="status">NOT CONNECTED</div>
+        </div>
+
+        <h2>API Services</h2>
+
+        <p>
+          API endpoints and server-side services are awaiting
+          backend configuration and integration.
+        </p>
+      </div>
+
+      <div class="card">
+        <div class="card-top">
+          <div class="icon">▤</div>
+          <div class="status">NOT CONNECTED</div>
+        </div>
+
+        <h2>Database System</h2>
+
+        <p>
+          Database infrastructure is awaiting setup,
+          configuration and secure connectivity.
+        </p>
+      </div>
+
+    </section>
+
+    <section class="card architecture">
+
+      <div class="section-title">
+        PROPOSED SYSTEM ARCHITECTURE
+      </div>
+
+      <div class="flow">
+
+        <div class="flow-item">
+          <strong>Frontend</strong>
+          <small>HR Management Portal</small>
+        </div>
+
+        <div class="arrow">→</div>
+
+        <div class="flow-item">
+          <strong>API Layer</strong>
+          <small>Backend Services</small>
+        </div>
+
+        <div class="arrow">→</div>
+
+        <div class="flow-item">
+          <strong>Database</strong>
+          <small>Data Storage</small>
+        </div>
+
+      </div>
+
+    </section>
+
+    <section class="notice">
+      <h3>Backend Integration Required</h3>
+
+      <p>
+        To activate employee records, document management,
+        authentication and data storage, API services and
+        database infrastructure must be integrated.
       </p>
-    </div>
+    </section>
 
-  </section>
+    <footer>
+      © 2026 E-TUNES EXPERIENCE MANAGEMENT · INFRASTRUCTURE DEMO
+    </footer>
 
-  <section class="arch">
-
-    <h2>Required System Architecture</h2>
-
-    <div class="flow">
-      <div class="node front">Frontend</div>
-      <div class="arrow">→</div>
-      <div class="node api">API Layer</div>
-      <div class="arrow">→</div>
-      <div class="node db">Database</div>
-    </div>
-
-  </section>
-
-  <div class="notice">
-    <strong>Backend Integration Required</strong><br>
-    To enable secure authentication, live employee data,
-    permanent document storage and automated HR workflows,
-    API and database integration must be implemented.
-  </div>
-
-  <div class="footer">
-    E-TUNES EXPERIENCE MANAGEMENT · SYSTEM ARCHITECTURE 
-  </div>
-
-</main>
+  </main>
 
 </body>
 </html>
