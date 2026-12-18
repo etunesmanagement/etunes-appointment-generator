@@ -19,8 +19,7 @@ const SIGNATORY = {
   company: COMPANY_NAME,
   email: "Admin@etuneconsulting.in",
   phone: "+91 9066772453",
-  label: "Authorised Signatory",
-  date: "Date: __________________________"
+  label: "Authorised Signatory"
 };
 
 const $ = id => document.getElementById(id);
@@ -326,20 +325,22 @@ function addLabelValue(doc, label, value, x, y, labelWidth = 38) {
 */
 
 function addSignatoryBlock(doc, y) {
-  // Keep the complete signature and printed signatory details together.
-  const imageWidth = 48;
+  // Compact signature block to avoid unnecessary page breaks.
+  const imageWidth = 30;
   const imageHeight = pdfState.signature
     ? imageWidth * (pdfState.signature.height / pdfState.signature.width)
     : 0;
-  const requiredSpace = imageHeight + 39;
+  const textHeight = 4.2 + 4 * 3.3;
+  const requiredSpace = imageHeight + textHeight + 4;
 
   if (y + requiredSpace > PAGE.bottom) {
-    y = addPage(doc, false);
+    // Keep the block on the current page when it can fit with a small
+    // reduction in the gap above it; only add a page as a last resort.
+    y = Math.max(y, PAGE.bottom - requiredSpace);
   }
 
   doc.setTextColor(38, 54, 62);
 
-  // Use the uploaded signature artwork exactly as supplied.
   if (pdfState.signature) {
     doc.addImage(
       pdfState.signature.data,
@@ -349,36 +350,31 @@ function addSignatoryBlock(doc, y) {
       imageWidth,
       imageHeight
     );
-    y += imageHeight + 4;
+    y += imageHeight + 1.5;
   } else {
     doc.setFont("helvetica", "italic");
-    doc.setFontSize(8);
+    doc.setFontSize(7.5);
     doc.text("[Signature image missing: assets/aqeeb-signature.webp]", PAGE.left, y);
-    y += 7;
+    y += 5;
   }
 
-  // Printed name and designation directly underneath the signature image.
   doc.setFont("helvetica", "bold");
-  doc.setFontSize(10);
+  doc.setFontSize(8.5);
   doc.text(SIGNATORY.name + " – " + SIGNATORY.label, PAGE.left, y);
-  y += 5.5;
+  y += 4.2;
 
   doc.setFont("helvetica", "normal");
-  doc.setFontSize(8.5);
+  doc.setFontSize(7.2);
   doc.text(SIGNATORY.designation, PAGE.left, y);
-  y += 4.5;
+  y += 3.3;
   doc.text(SIGNATORY.company, PAGE.left, y);
-  y += 4.5;
+  y += 3.3;
   doc.text(SIGNATORY.email, PAGE.left, y);
-  y += 4.5;
+  y += 3.3;
   doc.text(SIGNATORY.phone, PAGE.left, y);
-  y += 6;
-
-  doc.setFontSize(8.5);
-  doc.text(SIGNATORY.date, PAGE.left, y);
 
   doc.setTextColor(38, 54, 62);
-  return y + 7;
+  return y + 3;
 }
 
 function escapeHTML(value) {
@@ -830,7 +826,6 @@ function previewOffer() {
         <p>${escapeHTML(SIGNATORY.company)}</p>
         <p>${escapeHTML(SIGNATORY.email)}</p>
         <p>${escapeHTML(SIGNATORY.phone)}</p>
-        <p>${escapeHTML(SIGNATORY.date)}</p>
       </div>
     `;
 
@@ -949,15 +944,11 @@ function downloadSalarySlip() {
   const month = val("salaryMonth");
 
   if (!name || !empId || !month) {
-    setMessage(
-      "salaryMessage",
-      "Please enter employee name, employee ID and salary month."
-    );
+    setMessage("salaryMessage", "Please enter employee name, employee ID and salary month.");
     return;
   }
 
   const totals = getSalaryTotals();
-
   if (totals.net < 0) {
     setMessage("salaryMessage", "Deductions cannot exceed gross earnings.");
     return;
@@ -967,42 +958,37 @@ function downloadSalarySlip() {
   if (!doc) return;
 
   let y = addPage(doc, true);
-
   doc.setTextColor(18, 59, 80);
   doc.setFont("helvetica", "bold");
-  doc.setFontSize(16);
+  doc.setFontSize(14);
   doc.text("SALARY SLIP", 105, y, { align: "center" });
+  y += 11;
 
-  y += 16;
-
-  doc.setFontSize(10);
+  doc.setFontSize(8.5);
   doc.setTextColor(38, 54, 62);
-
   addLabelValue(doc, "Employee Name:", name, PAGE.left, y);
-  y += 9;
+  y += 6;
   addLabelValue(doc, "Employee ID:", empId, PAGE.left, y);
-  y += 9;
+  y += 6;
   addLabelValue(doc, "Designation:", val("salaryDesignation"), PAGE.left, y);
-  y += 9;
+  y += 6;
   addLabelValue(doc, "Department:", val("salaryDepartment"), PAGE.left, y);
-  y += 9;
+  y += 6;
   addLabelValue(doc, "Salary Month:", month, PAGE.left, y);
-  y += 9;
+  y += 6;
   addLabelValue(doc, "Issue Date:", dateFmt(val("salaryIssueDate")), PAGE.left, y);
-
-  y += 15;
+  y += 6;
 
   function salaryRow(label, amount, bold = false, fill = false) {
     if (fill) {
       doc.setFillColor(239, 246, 247);
-      doc.rect(PAGE.left, y - 5, PAGE.right - PAGE.left, 10, "F");
+      doc.rect(PAGE.left, y - 3.5, PAGE.right - PAGE.left, 7, "F");
     }
-
     doc.setFont("helvetica", bold ? "bold" : "normal");
-    doc.setFontSize(9);
+    doc.setFontSize(7.8);
     doc.text(label, PAGE.left + 3, y);
     doc.text(money(amount), PAGE.right - 3, y, { align: "right" });
-    y += 11;
+    y += 7.2;
   }
 
   y = addHeading(doc, "EARNINGS", y);
@@ -1012,30 +998,25 @@ function downloadSalarySlip() {
   salaryRow("Bonus / Incentives", numberVal("bonusPay"));
   salaryRow("Gross Earnings", totals.gross, true, true);
 
-  y += 8;
+  y += 3;
   y = addHeading(doc, "DEDUCTIONS", y);
   salaryRow("Provident Fund", numberVal("pfDeduction"));
   salaryRow("Tax", numberVal("taxDeduction"));
   salaryRow("Other Deductions", numberVal("otherDeduction"));
   salaryRow("Total Deductions", totals.deductions, true, true);
 
-  y += 8;
+  y += 3;
   y = addHeading(doc, "NET SALARY", y);
   salaryRow("Net Pay", totals.net, true, true);
 
-  y += 12;
+  y += 2;
   doc.setFont("helvetica", "italic");
-  doc.setFontSize(8);
+  doc.setFontSize(7.2);
   doc.text("This is a computer-generated salary statement.", PAGE.left, y);
-
-  y += 12;
+  y += 3;
   addSignatoryBlock(doc, y);
 
-  doc.save(
-    safeFileName(empId) + "_" +
-    safeFileName(name) + "_Salary_Slip.pdf"
-  );
-
+  doc.save(safeFileName(empId) + "_" + safeFileName(name) + "_Salary_Slip.pdf");
   setMessage("salaryMessage", "Salary slip downloaded successfully.", true);
 }
 
@@ -1069,87 +1050,66 @@ function downloadExperienceLetter() {
   if (!doc) return;
 
   let y = addPage(doc, true);
+  const compactParagraph = (text, options = {}) => addParagraph(doc, text, y, {
+    fontSize: 8.8, lineHeight: 4.1, spacing: 1.2, ...options
+  });
 
   doc.setTextColor(18, 59, 80);
   doc.setFont("helvetica", "bold");
-  doc.setFontSize(15);
-  doc.text("EXPERIENCE AND RELIEVING LETTER", 105, y, {
-    align: "center"
-  });
+  doc.setFontSize(12.5);
+  doc.text("EXPERIENCE AND RELIEVING LETTER", 105, y, { align: "center" });
+  y += 12;
 
-  y += 18;
-
-  y = addParagraph(doc, "Date: " + dateFmt(issueDate), y);
-  y += 5;
-
-  y = addParagraph(doc, "Employee Name: " + name, y, {
-    bold: true
-  });
-
-  y = addParagraph(doc, "Designation: " + designation, y);
-  y = addParagraph(doc, "Date of Joining: " + dateFmt(joining), y);
-
-  if (empId) {
-    y = addParagraph(doc, "Employee ID: " + empId, y);
-  }
-
-  y += 5;
+  y = compactParagraph("Date: " + dateFmt(issueDate));
+  y = compactParagraph("Employee Name: " + name, { bold: true });
+  y = compactParagraph("Designation: " + designation);
+  y = compactParagraph("Date of Joining: " + dateFmt(joining));
+  if (empId) y = compactParagraph("Employee ID: " + empId);
+  y += 2;
 
   const firstName = name.trim().split(/\s+/)[0];
 
-  y = addParagraph(doc, "Dear " + firstName + ",", y, {
+  y = compactParagraph("Dear " + firstName + ",", {
     bold: true
   });
 
-  y = addParagraph(
-    doc,
+  y = compactParagraph(
     "This is with reference to your resignation letter dated " +
     dateFmt(resignation || lastDay) +
     ". The management has accepted your resignation.",
-    y
   );
 
-  y = addParagraph(
-    doc,
+  y = compactParagraph(
     "You are hereby relieved from the services of " + COMPANY_NAME +
     " from your position as " + designation +
     ", effective " + dateFmt(lastDay) + ".",
-    y
   );
 
-  y = addParagraph(
-    doc,
+  y = compactParagraph(
     "The team at " + COMPANY_NAME +
     " has no doubt that your skills and professionalism will propel you forward in your future endeavours.",
-    y
   );
 
-  y = addParagraph(
-    doc,
+  y = compactParagraph(
     "Your full and final settlement and clearance formalities will be handled in accordance with company policy and applicable requirements.",
-    y
   );
 
-  y = addParagraph(
-    doc,
+  y = compactParagraph(
     COMPANY_NAME +
     " wishes you all the very best in your future endeavours.",
-    y
   );
 
-  y = addParagraph(
-    doc,
+  y = compactParagraph(
     "Please acknowledge receipt of this letter.",
-    y
   );
 
-  y += 10;
+  y += 4;
 
-  y = addParagraph(doc, "Thanks & Regards,", y, {
+  y = compactParagraph("Thanks & Regards,", {
     bold: true
   });
 
-  y += 12;
+  y += 5;
   addSignatoryBlock(doc, y);
 
   doc.save(
