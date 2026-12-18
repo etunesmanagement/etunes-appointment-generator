@@ -47,7 +47,7 @@ const ASSETS = {
 
 const USERS = [
   {
-    username: "admin1",
+    username: "admin10",
     password: "Admin@123",
     displayName: "Aqeeb Shariff"
   },
