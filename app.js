@@ -37,7 +37,8 @@ const numberVal = id => {
 
 const ASSETS = {
   letterhead: "assets/letterhead.png",
-  continuation: "assets/continuation_page.png"
+  continuation: "assets/continuation_page.png",
+  signature: "assets/aqeeb-signature.webp"
 };
 
 /*
@@ -47,13 +48,8 @@ const ASSETS = {
 
 const USERS = [
   {
-    username: "admin10",
-    password: "Admin@123",
-    displayName: "Aqeeb Shariff"
-  },
-  {
-    username: "admin2",
-    password: "Admin@123",
+    username: "SHARIFF",
+    password: "Allah@143",
     displayName: "Aqeeb Shariff"
   }
 ];
@@ -72,7 +68,8 @@ const PAGE = {
 
 const pdfState = {
   letterhead: null,
-  continuation: null
+  continuation: null,
+  signature: null
 };
 
 /* =========================================================
@@ -233,6 +230,16 @@ async function loadAssets() {
   } catch (error) {
     pdfState.continuation = null;
   }
+
+  try {
+    pdfState.signature = await loadImage(ASSETS.signature);
+    if (status) status.textContent += " Signature image loaded.";
+  } catch (error) {
+    pdfState.signature = null;
+    if (status) {
+      status.textContent += " Signature image not found. Add assets/aqeeb-signature.webp.";
+    }
+  }
 }
 
 function addStationery(doc, firstPage = false) {
@@ -319,7 +326,12 @@ function addLabelValue(doc, label, value, x, y, labelWidth = 38) {
 */
 
 function addSignatoryBlock(doc, y) {
-  const requiredSpace = 48;
+  // Keep the complete signature and printed signatory details together.
+  const imageWidth = 48;
+  const imageHeight = pdfState.signature
+    ? imageWidth * (pdfState.signature.height / pdfState.signature.width)
+    : 0;
+  const requiredSpace = imageHeight + 39;
 
   if (y + requiredSpace > PAGE.bottom) {
     y = addPage(doc, false);
@@ -327,37 +339,46 @@ function addSignatoryBlock(doc, y) {
 
   doc.setTextColor(38, 54, 62);
 
+  // Use the uploaded signature artwork exactly as supplied.
+  if (pdfState.signature) {
+    doc.addImage(
+      pdfState.signature.data,
+      "PNG",
+      PAGE.left,
+      y,
+      imageWidth,
+      imageHeight
+    );
+    y += imageHeight + 4;
+  } else {
+    doc.setFont("helvetica", "italic");
+    doc.setFontSize(8);
+    doc.text("[Signature image missing: assets/aqeeb-signature.webp]", PAGE.left, y);
+    y += 7;
+  }
+
+  // Printed name and designation directly underneath the signature image.
   doc.setFont("helvetica", "bold");
   doc.setFontSize(10);
-  doc.text(SIGNATORY.name, PAGE.left, y);
+  doc.text(SIGNATORY.name + " – " + SIGNATORY.label, PAGE.left, y);
   y += 5.5;
 
   doc.setFont("helvetica", "normal");
-  doc.setFontSize(9);
+  doc.setFontSize(8.5);
   doc.text(SIGNATORY.designation, PAGE.left, y);
-  y += 5;
-
+  y += 4.5;
   doc.text(SIGNATORY.company, PAGE.left, y);
-  y += 5;
-
+  y += 4.5;
   doc.text(SIGNATORY.email, PAGE.left, y);
-  y += 5;
-
+  y += 4.5;
   doc.text(SIGNATORY.phone, PAGE.left, y);
-  y += 9;
+  y += 6;
 
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(9.5);
-  doc.text(SIGNATORY.label, PAGE.left, y);
-  y += 7;
-
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(9);
+  doc.setFontSize(8.5);
   doc.text(SIGNATORY.date, PAGE.left, y);
 
   doc.setTextColor(38, 54, 62);
-
-  return y + 8;
+  return y + 7;
 }
 
 function escapeHTML(value) {
@@ -801,12 +822,14 @@ function previewOffer() {
           ).join("")}
         `).join("")}
         <p><b>For ${escapeHTML(COMPANY_NAME)}</b></p>
-        <p><b>${escapeHTML(SIGNATORY.name)}</b></p>
+        <div style="margin:8px 0 4px">
+          <img src="${ASSETS.signature}" alt="Company signature" style="display:block;width:190px;max-width:100%;height:auto">
+        </div>
+        <p><b>${escapeHTML(SIGNATORY.name)} – ${escapeHTML(SIGNATORY.label)}</b></p>
         <p>${escapeHTML(SIGNATORY.designation)}</p>
         <p>${escapeHTML(SIGNATORY.company)}</p>
         <p>${escapeHTML(SIGNATORY.email)}</p>
         <p>${escapeHTML(SIGNATORY.phone)}</p>
-        <p><b>${escapeHTML(SIGNATORY.label)}</b></p>
         <p>${escapeHTML(SIGNATORY.date)}</p>
       </div>
     `;
@@ -1276,6 +1299,12 @@ function initialiseApplication() {
     view.hidden = !isDashboard;
     view.style.display = isDashboard ? "block" : "none";
   });
+
+  // The salary slip uses the same fixed authorised signatory.
+  if ($("salarySignatory")) {
+    $("salarySignatory").value = SIGNATORY.name;
+    $("salarySignatory").readOnly = true;
+  }
 
   updateSalaryPreview();
   loadAssets();
