@@ -37,7 +37,8 @@ const numberVal = id => {
 const ASSETS = {
   letterhead: "assets/letterhead.png",
   continuation: "assets/continuation_page.png",
-  signature: "assets/aqeeb-signature.webp"
+  companySeal: "assets/company-seal.png",
+  signature: "assets/aqeeb-signature.png"
 };
 
 /*
@@ -68,6 +69,7 @@ const PAGE = {
 const pdfState = {
   letterhead: null,
   continuation: null,
+  companySeal: null,
   signature: null
 };
 
@@ -231,13 +233,19 @@ async function loadAssets() {
   }
 
   try {
+    pdfState.companySeal = await loadImage(ASSETS.companySeal);
+    if (status) status.textContent += " Company seal loaded.";
+  } catch (error) {
+    pdfState.companySeal = null;
+    if (status) status.textContent += " Company seal missing. Add assets/company-seal.png.";
+  }
+
+  try {
     pdfState.signature = await loadImage(ASSETS.signature);
     if (status) status.textContent += " Signature image loaded.";
   } catch (error) {
     pdfState.signature = null;
-    if (status) {
-      status.textContent += " Signature image not found. Add assets/aqeeb-signature.webp.";
-    }
+    if (status) status.textContent += " Signature image missing. Add assets/aqeeb-signature.png.";
   }
 }
 
@@ -325,54 +333,48 @@ function addLabelValue(doc, label, value, x, y, labelWidth = 38) {
 */
 
 function addSignatoryBlock(doc, y) {
-  // Compact block to keep the authorised signature with the document content.
-  const imageWidth = 18;
-  const imageHeight = pdfState.signature
-    ? imageWidth * (pdfState.signature.height / pdfState.signature.width)
-    : 0;
+  // Original company artwork on the left; original signature and HR details on the right.
+  const leftX = PAGE.left;
+  const rightX = 108;
+  const sealWidth = 67;
+  const signatureWidth = 58;
+  const sealHeight = pdfState.companySeal
+    ? sealWidth * (pdfState.companySeal.height / pdfState.companySeal.width) : 0;
+  const signatureHeight = pdfState.signature
+    ? signatureWidth * (pdfState.signature.height / pdfState.signature.width) : 0;
+  const requiredSpace = Math.max(sealHeight + 8, signatureHeight + 25, 38);
 
-  const requiredSpace = imageHeight + 1 + 3.4 + (4 * 2.5) + 1.5;
-  // Use the remaining space on this page; do not create a signature-only page.
-  if (y + requiredSpace > PAGE.bottom) {
-    y = Math.max(y, PAGE.bottom - requiredSpace);
-  }
-
+  if (y + requiredSpace > PAGE.bottom) y = addPage(doc, false) + 5;
   doc.setTextColor(38, 54, 62);
 
+  if (pdfState.companySeal) {
+    doc.addImage(pdfState.companySeal.data, "PNG", leftX, y + 4, sealWidth, sealHeight, undefined, "FAST");
+  }
   if (pdfState.signature) {
-    doc.addImage(
-      pdfState.signature.data,
-      "PNG",
-      PAGE.left,
-      y,
-      imageWidth,
-      imageHeight
-    );
-    y += imageHeight + 1;
+    doc.addImage(pdfState.signature.data, "PNG", rightX, y, signatureWidth, signatureHeight, undefined, "FAST");
   } else {
     doc.setFont("helvetica", "italic");
-    doc.setFontSize(6.5);
-    doc.text("[Signature image missing: assets/aqeeb-signature.webp]", PAGE.left, y);
-    y += 4;
+    doc.setFontSize(7);
+    doc.text("[Signature artwork missing: assets/aqeeb-signature.png]", rightX, y + 5);
   }
 
+  let detailY = y + Math.max(signatureHeight, 24) + 2;
   doc.setFont("helvetica", "bold");
-  doc.setFontSize(7.4);
-  doc.text(SIGNATORY.name + " – " + SIGNATORY.label, PAGE.left, y);
-  y += 3.4;
-
+  doc.setFontSize(8);
+  doc.text(SIGNATORY.name + " – " + SIGNATORY.label, rightX, detailY);
+  detailY += 4.2;
   doc.setFont("helvetica", "normal");
-  doc.setFontSize(6.3);
-  doc.text(SIGNATORY.designation, PAGE.left, y);
-  y += 2.5;
-  doc.text(SIGNATORY.company, PAGE.left, y);
-  y += 2.5;
-  doc.text(SIGNATORY.email, PAGE.left, y);
-  y += 2.5;
-  doc.text(SIGNATORY.phone, PAGE.left, y);
-
+  doc.setFontSize(7.2);
+  doc.text(SIGNATORY.designation, rightX, detailY);
+  detailY += 4.2;
+  doc.setFontSize(6.7);
+  doc.text(SIGNATORY.company, rightX, detailY);
+  detailY += 4.2;
+  doc.text(SIGNATORY.email, rightX, detailY);
+  detailY += 4.2;
+  doc.text(SIGNATORY.phone, rightX, detailY);
   doc.setTextColor(38, 54, 62);
-  return y + 1.5;
+  return Math.max(y + sealHeight, detailY) + 3;
 }
 
 function escapeHTML(value) {
@@ -809,8 +811,9 @@ function previewOffer() {
             `<p>${escapeHTML(p)}</p>`
           ).join("")}
         `).join("")}
-        <div style="margin:8px 0 4px">
-          <img src="${ASSETS.signature}" alt="Company signature" style="display:block;width:190px;max-width:100%;height:auto">
+        <div style="display:flex;align-items:flex-start;gap:24px;margin:12px 0 8px">
+          <img src="${ASSETS.companySeal}" alt="E-Tunes company seal" style="display:block;width:150px;max-width:42%;height:auto;object-fit:contain">
+          <img src="${ASSETS.signature}" alt="Aqeeb Shariff signature and Proprietor mark" style="display:block;width:160px;max-width:48%;height:auto;object-fit:contain">
         </div>
         <p><b>${escapeHTML(SIGNATORY.name)} – ${escapeHTML(SIGNATORY.label)}</b></p>
         <p>${escapeHTML(SIGNATORY.designation)}</p>
