@@ -37,7 +37,8 @@ const numberVal = id => {
 const ASSETS = {
   letterhead: "assets/letterhead.png",
   continuation: "assets/continuation_page.png",
-  signature: "assets/aqeeb-signature.webp"
+  companySeal: "assets/company-seal.png",
+  signature: "assets/aqeeb-signature.png"
 };
 
 /*
@@ -68,6 +69,7 @@ const PAGE = {
 const pdfState = {
   letterhead: null,
   continuation: null,
+  companySeal: null,
   signature: null
 };
 
@@ -213,15 +215,14 @@ function loadImage(src) {
 
 async function loadAssets() {
   const status = $("assetStatus");
+  const messages = [];
 
   try {
     pdfState.letterhead = await loadImage(ASSETS.letterhead);
-    if (status) status.textContent = "Official letterhead loaded.";
+    messages.push("Official letterhead loaded.");
   } catch (error) {
     pdfState.letterhead = null;
-    if (status) {
-      status.textContent = "Letterhead not found. Check assets/letterhead.png.";
-    }
+    messages.push("Letterhead not found. Check assets/letterhead.png.");
   }
 
   try {
@@ -231,14 +232,22 @@ async function loadAssets() {
   }
 
   try {
+    pdfState.companySeal = await loadImage(ASSETS.companySeal);
+    messages.push("Company artwork loaded.");
+  } catch (error) {
+    pdfState.companySeal = null;
+    messages.push("Company artwork missing: assets/company-seal.png.");
+  }
+
+  try {
     pdfState.signature = await loadImage(ASSETS.signature);
-    if (status) status.textContent += " Signature image loaded.";
+    messages.push("Signature artwork loaded.");
   } catch (error) {
     pdfState.signature = null;
-    if (status) {
-      status.textContent += " Signature image not found. Add assets/aqeeb-signature.webp.";
-    }
+    messages.push("Signature artwork missing: assets/aqeeb-signature.png.");
   }
+
+  if (status) status.textContent = messages.join(" ");
 }
 
 function addStationery(doc, firstPage = false) {
@@ -325,54 +334,68 @@ function addLabelValue(doc, label, value, x, y, labelWidth = 38) {
 */
 
 function addSignatoryBlock(doc, y) {
-  // Compact block to keep the authorised signature with the document content.
-  const imageWidth = 18;
-  const imageHeight = pdfState.signature
-    ? imageWidth * (pdfState.signature.height / pdfState.signature.width)
+  // Two-column layout: original company artwork on the left,
+  // original signature artwork with the HR details on the right.
+  const leftX = PAGE.left;
+  const rightX = 108;
+  const sealWidth = 67;
+  const signatureWidth = 67;
+  const signatureHeight = pdfState.signature
+    ? signatureWidth * (pdfState.signature.height / pdfState.signature.width)
     : 0;
 
-  const requiredSpace = imageHeight + 1 + 3.4 + (4 * 2.5) + 1.5;
-  // Use the remaining space on this page; do not create a signature-only page.
+  const requiredSpace = Math.max(signatureHeight + 23, 34);
+
+  // Keep the complete signatory block together and never overlap body text.
   if (y + requiredSpace > PAGE.bottom) {
-    y = Math.max(y, PAGE.bottom - requiredSpace);
+    y = addPage(doc, false) + 5;
   }
 
   doc.setTextColor(38, 54, 62);
+
+  if (pdfState.companySeal) {
+    const sealHeight = sealWidth *
+      (pdfState.companySeal.height / pdfState.companySeal.width);
+    doc.addImage(
+      pdfState.companySeal.data, "PNG",
+      leftX, y + 5, sealWidth, sealHeight,
+      undefined, "FAST"
+    );
+  }
 
   if (pdfState.signature) {
     doc.addImage(
-      pdfState.signature.data,
-      "PNG",
-      PAGE.left,
-      y,
-      imageWidth,
-      imageHeight
+      pdfState.signature.data, "PNG",
+      rightX, y, signatureWidth, signatureHeight,
+      undefined, "FAST"
     );
-    y += imageHeight + 1;
   } else {
     doc.setFont("helvetica", "italic");
-    doc.setFontSize(6.5);
-    doc.text("[Signature image missing: assets/aqeeb-signature.webp]", PAGE.left, y);
-    y += 4;
+    doc.setFontSize(7);
+    doc.text("[Signature artwork missing]", rightX, y + 5);
   }
 
+  let detailY = y + Math.max(signatureHeight, 25) + 2;
+
   doc.setFont("helvetica", "bold");
-  doc.setFontSize(7.4);
-  doc.text(SIGNATORY.name + " – " + SIGNATORY.label, PAGE.left, y);
-  y += 3.4;
+  doc.setFontSize(8);
+  doc.text(SIGNATORY.name + " – " + SIGNATORY.label, rightX, detailY);
+  detailY += 4.2;
 
   doc.setFont("helvetica", "normal");
-  doc.setFontSize(6.3);
-  doc.text(SIGNATORY.designation, PAGE.left, y);
-  y += 2.5;
-  doc.text(SIGNATORY.company, PAGE.left, y);
-  y += 2.5;
-  doc.text(SIGNATORY.email, PAGE.left, y);
-  y += 2.5;
-  doc.text(SIGNATORY.phone, PAGE.left, y);
+  doc.setFontSize(7.2);
+  doc.text(SIGNATORY.designation, rightX, detailY);
+  detailY += 4.2;
+  doc.setFontSize(6.7);
+  doc.text(SIGNATORY.company, rightX, detailY);
+  detailY += 4.2;
+  doc.setFontSize(6.2);
+  doc.text(SIGNATORY.email, rightX, detailY);
+  detailY += 4.2;
+  doc.text(SIGNATORY.phone, rightX, detailY);
 
   doc.setTextColor(38, 54, 62);
-  return y + 1.5;
+  return detailY + 2;
 }
 
 function escapeHTML(value) {
@@ -816,14 +839,19 @@ function previewOffer() {
           ).join("")}
         `).join("")}
         <p><b>For ${escapeHTML(COMPANY_NAME)}</b></p>
-        <div style="margin:8px 0 4px">
-          <img src="${ASSETS.signature}" alt="Company signature" style="display:block;width:190px;max-width:100%;height:auto">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:18px;margin:14px 0 8px">
+          <div style="width:42%">
+            <img src="${ASSETS.companySeal}" alt="E-Tunes company artwork" style="display:block;width:100%;height:auto;object-fit:contain">
+          </div>
+          <div style="width:52%">
+            <img src="${ASSETS.signature}" alt="Original authorised signature with Proprietor" style="display:block;width:100%;height:auto;object-fit:contain">
+            <p style="margin:7px 0 2px"><b>${escapeHTML(SIGNATORY.name)} – ${escapeHTML(SIGNATORY.label)}</b></p>
+            <p style="margin:2px 0">${escapeHTML(SIGNATORY.designation)}</p>
+            <p style="margin:2px 0">${escapeHTML(SIGNATORY.company)}</p>
+            <p style="margin:2px 0">${escapeHTML(SIGNATORY.email)}</p>
+            <p style="margin:2px 0">${escapeHTML(SIGNATORY.phone)}</p>
+          </div>
         </div>
-        <p><b>${escapeHTML(SIGNATORY.name)} – ${escapeHTML(SIGNATORY.label)}</b></p>
-        <p>${escapeHTML(SIGNATORY.designation)}</p>
-        <p>${escapeHTML(SIGNATORY.company)}</p>
-        <p>${escapeHTML(SIGNATORY.email)}</p>
-        <p>${escapeHTML(SIGNATORY.phone)}</p>
       </div>
     `;
 
