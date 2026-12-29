@@ -13,15 +13,6 @@
 
 const COMPANY_NAME = "E-Tunes Experience Management";
 
-const SIGNATORY = {
-  name: "Aqeeb Shariff",
-  designation: "Human Resources",
-  company: COMPANY_NAME,
-  email: "Admin@etuneconsulting.in",
-  phone: "+91 9066772453",
-  label: "Authorised Signatory"
-};
-
 const $ = id => document.getElementById(id);
 
 const val = id => {
@@ -36,9 +27,7 @@ const numberVal = id => {
 
 const ASSETS = {
   letterhead: "assets/letterhead.png",
-  continuation: "assets/continuation_page.png",
-  companySeal: "assets/company-seal.png",
-  signature: "assets/aqeeb-signature.png"
+  continuation: "assets/continuation_page.png"
 };
 
 /*
@@ -68,9 +57,7 @@ const PAGE = {
 
 const pdfState = {
   letterhead: null,
-  continuation: null,
-  companySeal: null,
-  signature: null
+  continuation: null
 };
 
 /* =========================================================
@@ -232,21 +219,6 @@ async function loadAssets() {
     pdfState.continuation = null;
   }
 
-  try {
-    pdfState.companySeal = await loadImage(ASSETS.companySeal);
-    if (status) status.textContent += " Company seal loaded.";
-  } catch (error) {
-    pdfState.companySeal = null;
-    if (status) status.textContent += " Company seal missing. Add assets/company-seal.png.";
-  }
-
-  try {
-    pdfState.signature = await loadImage(ASSETS.signature);
-    if (status) status.textContent += " Signature image loaded.";
-  } catch (error) {
-    pdfState.signature = null;
-    if (status) status.textContent += " Signature image missing. Add assets/aqeeb-signature.png.";
-  }
 }
 
 function addStationery(doc, firstPage = false) {
@@ -325,56 +297,6 @@ function addLabelValue(doc, label, value, x, y, labelWidth = 38) {
 
   doc.setFont("helvetica", "normal");
   doc.text(String(value || "-"), x + labelWidth, y);
-}
-
-/*
-  ONE STANDARD SIGNATORY BLOCK FOR ALL FOUR DOCUMENTS.
-  Automatically moves the complete block to a new page if needed.
-*/
-
-function addSignatoryBlock(doc, y) {
-  // Original company artwork on the left; original signature and HR details on the right.
-  const leftX = PAGE.left;
-  const rightX = 108;
-  const sealWidth = 67;
-  const signatureWidth = 58;
-  const sealHeight = pdfState.companySeal
-    ? sealWidth * (pdfState.companySeal.height / pdfState.companySeal.width) : 0;
-  const signatureHeight = pdfState.signature
-    ? signatureWidth * (pdfState.signature.height / pdfState.signature.width) : 0;
-  const requiredSpace = Math.max(sealHeight + 8, signatureHeight + 25, 38);
-
-  if (y + requiredSpace > PAGE.bottom) y = addPage(doc, false) + 5;
-  doc.setTextColor(38, 54, 62);
-
-  if (pdfState.companySeal) {
-    doc.addImage(pdfState.companySeal.data, "PNG", leftX, y + 4, sealWidth, sealHeight, undefined, "FAST");
-  }
-  if (pdfState.signature) {
-    doc.addImage(pdfState.signature.data, "PNG", rightX, y, signatureWidth, signatureHeight, undefined, "FAST");
-  } else {
-    doc.setFont("helvetica", "italic");
-    doc.setFontSize(7);
-    doc.text("[Signature artwork missing: assets/aqeeb-signature.png]", rightX, y + 5);
-  }
-
-  let detailY = y + Math.max(signatureHeight, 24) + 2;
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(8);
-  doc.text(SIGNATORY.name + " – " + SIGNATORY.label, rightX, detailY);
-  detailY += 4.2;
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(7.2);
-  doc.text(SIGNATORY.designation, rightX, detailY);
-  detailY += 4.2;
-  doc.setFontSize(6.7);
-  doc.text(SIGNATORY.company, rightX, detailY);
-  detailY += 4.2;
-  doc.text(SIGNATORY.email, rightX, detailY);
-  detailY += 4.2;
-  doc.text(SIGNATORY.phone, rightX, detailY);
-  doc.setTextColor(38, 54, 62);
-  return Math.max(y + sealHeight, detailY) + 3;
 }
 
 function escapeHTML(value) {
@@ -755,7 +677,6 @@ function buildOfferPDF(data) {
 
   // Company seal and authorised-signatory block follows directly.
   y += 5;
-  addSignatoryBlock(doc, y);
 
   doc.save(
     safeFileName(data.empId) + "_" +
@@ -811,15 +732,6 @@ function previewOffer() {
             `<p>${escapeHTML(p)}</p>`
           ).join("")}
         `).join("")}
-        <div style="display:flex;align-items:flex-start;gap:24px;margin:12px 0 8px">
-          <img src="${ASSETS.companySeal}" alt="E-Tunes company seal" style="display:block;width:150px;max-width:42%;height:auto;object-fit:contain">
-          <img src="${ASSETS.signature}" alt="Aqeeb Shariff signature and Proprietor mark" style="display:block;width:160px;max-width:48%;height:auto;object-fit:contain">
-        </div>
-        <p><b>${escapeHTML(SIGNATORY.name)} – ${escapeHTML(SIGNATORY.label)}</b></p>
-        <p>${escapeHTML(SIGNATORY.designation)}</p>
-        <p>${escapeHTML(SIGNATORY.company)}</p>
-        <p>${escapeHTML(SIGNATORY.email)}</p>
-        <p>${escapeHTML(SIGNATORY.phone)}</p>
       </div>
     `;
 
@@ -1008,7 +920,6 @@ function downloadSalarySlip() {
   doc.setFontSize(7.2);
   doc.text("This is a computer-generated salary statement.", PAGE.left, y);
   y += 3;
-  addSignatoryBlock(doc, y);
 
   doc.save(safeFileName(empId) + "_" + safeFileName(name) + "_Salary_Slip.pdf");
   setMessage("salaryMessage", "Salary slip downloaded successfully.", true);
@@ -1099,12 +1010,6 @@ function downloadExperienceLetter() {
 
   y += 4;
 
-  y = compactParagraph("Thanks & Regards,", {
-    bold: true
-  });
-
-  y += 5;
-  addSignatoryBlock(doc, y);
 
   doc.save(
     safeFileName(empId || name) +
@@ -1213,12 +1118,6 @@ function downloadRelievingLetter() {
 
   y += 13;
 
-  y = addParagraph(doc, "Thanks & Regards,", y, {
-    bold: true
-  });
-
-  y += 12;
-  addSignatoryBlock(doc, y);
 
   doc.save(
     safeFileName(empId || name) + "_Relieving_Letter.pdf"
@@ -1253,12 +1152,6 @@ function initialiseApplication() {
     view.hidden = !isDashboard;
     view.style.display = isDashboard ? "block" : "none";
   });
-
-  // The salary slip uses the same fixed authorised signatory.
-  if ($("salarySignatory")) {
-    $("salarySignatory").value = SIGNATORY.name;
-    $("salarySignatory").readOnly = true;
-  }
 
   updateSalaryPreview();
   loadAssets();
