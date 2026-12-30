@@ -157,6 +157,8 @@
               <label>Designation<input id="salaryDesignation" type="text" placeholder="Job title"></label>
               <label>Department<input id="salaryDepartment" type="text" placeholder="Department"></label>
               <label>Salary month<input id="salaryMonth" type="month"></label>
+              <label>LOP / unpaid leave<input id="lopEntry" type="text" placeholder="Enter manually (e.g. 2)"></label>
+              <label>LOP amount (₹) — optional<input id="lopAmount" type="number" min="0" step="0.01" placeholder="Enter amount if required"></label>
               <label>Issue date<input id="salaryIssueDate" type="date"></label>
             </div>
           </div>
@@ -174,9 +176,8 @@
               <label>Provident fund (₹)<input id="pfDeduction" type="number" min="0" step="0.01" value="0"></label>
               <label>Tax (₹)<input id="taxDeduction" type="number" min="0" step="0.01" value="0"></label>
               <label>Other deductions (₹)<input id="otherDeduction" type="number" min="0" step="0.01" value="0"></label>
-              <label>LOP / unpaid leave (days)<input id="lopDays" type="number" min="0" step="1" value="0" placeholder="Number of days"></label>
             </div>
-            <p class="small-muted">LOP days are recorded for reference only. No LOP amount is calculated or deducted automatically.</p>
+            <p class="small-muted">LOP details and the optional amount are shown for reference only. They are not automatically added to deductions or net-pay calculations.</p>
           </div>
           <div class="totals-grid">
             <div><small>GROSS EARNINGS</small><strong id="grossPreview">Rs. 0.00</strong></div>
