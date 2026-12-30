@@ -675,7 +675,7 @@ function buildOfferPDF(data) {
 
   if (y + 5 + 25 > PAGE.bottom) y = addPage(doc, false);
 
-  // Company seal and authorised-signatory block follows directly.
+  // No seal, signature, or signatory details are added to this letter.
   y += 5;
 
   doc.save(
@@ -796,9 +796,10 @@ if ($("continuation")) {
    ========================================================= */
 
 function getSalaryTotals() {
+  // LOP days are recorded for reference only and are never included
+  // in earnings, deductions, or net-pay calculations.
   const earnings =
     numberVal("basicPay") +
-    numberVal("hraPay") +
     numberVal("allowancePay") +
     numberVal("bonusPay");
 
@@ -832,7 +833,6 @@ function updateSalaryPreview() {
 
 [
   "basicPay",
-  "hraPay",
   "allowancePay",
   "bonusPay",
   "pfDeduction",
@@ -899,13 +899,24 @@ function downloadSalarySlip() {
 
   y = addHeading(doc, "EARNINGS", y);
   salaryRow("Basic Salary", numberVal("basicPay"));
-  salaryRow("HRA", numberVal("hraPay"));
   salaryRow("Other Allowances", numberVal("allowancePay"));
   salaryRow("Bonus / Incentives", numberVal("bonusPay"));
   salaryRow("Gross Earnings", totals.gross, true, true);
 
   y += 3;
   y = addHeading(doc, "DEDUCTIONS", y);
+
+  // LOP is displayed as a day count only. No amount is calculated.
+  addLabelValue(
+    doc,
+    "LOP / Unpaid Leave:",
+    numberVal("lopDays") + " day(s)",
+    PAGE.left + 3,
+    y,
+    42
+  );
+  y += 7.2;
+
   salaryRow("Provident Fund", numberVal("pfDeduction"));
   salaryRow("Tax", numberVal("taxDeduction"));
   salaryRow("Other Deductions", numberVal("otherDeduction"));
