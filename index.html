@@ -127,7 +127,7 @@
 
           <div class="panel">
             <div class="panel-heading"><div><span class="step-number">02</span><div><h3>Letterhead assets</h3><p>Official assets load automatically from the assets folder. You can override them for this session if required.</p></div></div></div>
-            <div class="asset-status"><span class="status-dot"></span><span id="assetStatus">Checking company letterhead and signature assets…</span></div>
+            <div class="asset-status"><span class="status-dot"></span><span id="assetStatus">Checking company letterhead assets…</span></div>
             <div class="form-grid asset-grid">
               <label>Replace first-page letterhead<input id="letterhead" type="file" accept="image/*"></label>
               <label>Replace continuation-page letterhead<input id="continuation" type="file" accept="image/*"></label>
@@ -164,7 +164,6 @@
             <div class="panel-heading"><div><span class="step-number">02</span><div><h3>Earnings</h3><p>Enter the employee's monthly earnings.</p></div></div></div>
             <div class="form-grid">
               <label>Basic salary (₹)<input id="basicPay" type="number" min="0" step="0.01" value="0"></label>
-              <label>House rent allowance (₹)<input id="hraPay" type="number" min="0" step="0.01" value="0"></label>
               <label>Other allowances (₹)<input id="allowancePay" type="number" min="0" step="0.01" value="0"></label>
               <label>Bonus / incentives (₹)<input id="bonusPay" type="number" min="0" step="0.01" value="0"></label>
             </div>
@@ -175,8 +174,9 @@
               <label>Provident fund (₹)<input id="pfDeduction" type="number" min="0" step="0.01" value="0"></label>
               <label>Tax (₹)<input id="taxDeduction" type="number" min="0" step="0.01" value="0"></label>
               <label>Other deductions (₹)<input id="otherDeduction" type="number" min="0" step="0.01" value="0"></label>
-              <label>Authorised signatory<input id="salarySignatory" type="text" readonly></label>
+              <label>LOP / unpaid leave (days)<input id="lopDays" type="number" min="0" step="1" value="0" placeholder="Number of days"></label>
             </div>
+            <p class="small-muted">LOP days are recorded for reference only. No LOP amount is calculated or deducted automatically.</p>
           </div>
           <div class="totals-grid">
             <div><small>GROSS EARNINGS</small><strong id="grossPreview">Rs. 0.00</strong></div>
