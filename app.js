@@ -886,10 +886,6 @@ function downloadSalarySlip() {
     addLabelValue(doc, "LOP / Unpaid Leave:", val("lopEntry"), PAGE.left, y);
     y += 6;
   }
-  if (val("lopAmount")) {
-    addLabelValue(doc, "LOP Amount:", money(numberVal("lopAmount")), PAGE.left, y);
-    y += 6;
-  }
   addLabelValue(doc, "Issue Date:", dateFmt(val("salaryIssueDate")), PAGE.left, y);
   y += 6;
 
@@ -917,6 +913,9 @@ function downloadSalarySlip() {
   salaryRow("Provident Fund", numberVal("pfDeduction"));
   salaryRow("Tax", numberVal("taxDeduction"));
   salaryRow("Other Deductions", numberVal("otherDeduction"));
+  if (val("lopAmount")) {
+    salaryRow("LOP Amount", numberVal("lopAmount"));
+  }
   salaryRow("Total Deductions", totals.deductions, true, true);
 
   y += 3;
