@@ -796,8 +796,8 @@ if ($("continuation")) {
    ========================================================= */
 
 function getSalaryTotals() {
-  // LOP days are recorded for reference only and are never included
-  // in earnings, deductions, or net-pay calculations.
+  // LOP details and optional amount are reference-only and are never
+  // included in earnings, deductions, or net-pay calculations.
   const earnings =
     numberVal("basicPay") +
     numberVal("allowancePay") +
@@ -882,6 +882,14 @@ function downloadSalarySlip() {
   y += 6;
   addLabelValue(doc, "Salary Month:", month, PAGE.left, y);
   y += 6;
+  if (val("lopEntry")) {
+    addLabelValue(doc, "LOP / Unpaid Leave:", val("lopEntry"), PAGE.left, y);
+    y += 6;
+  }
+  if (val("lopAmount")) {
+    addLabelValue(doc, "LOP Amount:", money(numberVal("lopAmount")), PAGE.left, y);
+    y += 6;
+  }
   addLabelValue(doc, "Issue Date:", dateFmt(val("salaryIssueDate")), PAGE.left, y);
   y += 6;
 
@@ -905,17 +913,6 @@ function downloadSalarySlip() {
 
   y += 3;
   y = addHeading(doc, "DEDUCTIONS", y);
-
-  // LOP is displayed as a day count only. No amount is calculated.
-  addLabelValue(
-    doc,
-    "LOP / Unpaid Leave:",
-    numberVal("lopDays") + " day(s)",
-    PAGE.left + 3,
-    y,
-    42
-  );
-  y += 7.2;
 
   salaryRow("Provident Fund", numberVal("pfDeduction"));
   salaryRow("Tax", numberVal("taxDeduction"));
