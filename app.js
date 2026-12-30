@@ -796,17 +796,18 @@ if ($("continuation")) {
    ========================================================= */
 
 function getSalaryTotals() {
-  // LOP details and optional amount are reference-only and are never
-  // included in earnings, deductions, or net-pay calculations.
   const earnings =
     numberVal("basicPay") +
     numberVal("allowancePay") +
     numberVal("bonusPay");
 
+  // LOP Amount is manually entered and included in deductions.
+  // LOP / Unpaid Leave count is reference-only.
   const deductions =
     numberVal("pfDeduction") +
     numberVal("taxDeduction") +
-    numberVal("otherDeduction");
+    numberVal("otherDeduction") +
+    numberVal("lopAmount");
 
   return {
     gross: earnings,
@@ -837,7 +838,8 @@ function updateSalaryPreview() {
   "bonusPay",
   "pfDeduction",
   "taxDeduction",
-  "otherDeduction"
+  "otherDeduction",
+  "lopAmount"
 ].forEach(id => {
   if ($(id)) {
     $(id).addEventListener("input", updateSalaryPreview);
@@ -850,13 +852,20 @@ function downloadSalarySlip() {
   const month = val("salaryMonth");
 
   if (!name || !empId || !month) {
-    setMessage("salaryMessage", "Please enter employee name, employee ID and salary month.");
+    setMessage(
+      "salaryMessage",
+      "Please enter employee name, employee ID and salary month."
+    );
     return;
   }
 
   const totals = getSalaryTotals();
+
   if (totals.net < 0) {
-    setMessage("salaryMessage", "Deductions cannot exceed gross earnings.");
+    setMessage(
+      "salaryMessage",
+      "Deductions cannot exceed gross earnings."
+    );
     return;
   }
 
@@ -864,78 +873,149 @@ function downloadSalarySlip() {
   if (!doc) return;
 
   let y = addPage(doc, true);
+
   doc.setTextColor(18, 59, 80);
   doc.setFont("helvetica", "bold");
   doc.setFontSize(14);
   doc.text("SALARY SLIP", 105, y, { align: "center" });
+
   y += 11;
 
   doc.setFontSize(8.5);
   doc.setTextColor(38, 54, 62);
+
   addLabelValue(doc, "Employee Name:", name, PAGE.left, y);
   y += 6;
+
   addLabelValue(doc, "Employee ID:", empId, PAGE.left, y);
   y += 6;
-  addLabelValue(doc, "Designation:", val("salaryDesignation"), PAGE.left, y);
+
+  addLabelValue(
+    doc,
+    "Designation:",
+    val("salaryDesignation"),
+    PAGE.left,
+    y
+  );
   y += 6;
-  addLabelValue(doc, "Department:", val("salaryDepartment"), PAGE.left, y);
+
+  addLabelValue(
+    doc,
+    "Department:",
+    val("salaryDepartment"),
+    PAGE.left,
+    y
+  );
   y += 6;
+
   addLabelValue(doc, "Salary Month:", month, PAGE.left, y);
   y += 6;
+
   if (val("lopEntry")) {
-    addLabelValue(doc, "LOP / Unpaid Leave:", val("lopEntry"), PAGE.left, y);
+    addLabelValue(
+      doc,
+      "LOP / Unpaid Leave:",
+      val("lopEntry"),
+      PAGE.left,
+      y
+    );
     y += 6;
   }
-  addLabelValue(doc, "Issue Date:", dateFmt(val("salaryIssueDate")), PAGE.left, y);
+
+  addLabelValue(
+    doc,
+    "Issue Date:",
+    dateFmt(val("salaryIssueDate")),
+    PAGE.left,
+    y
+  );
   y += 6;
 
   function salaryRow(label, amount, bold = false, fill = false) {
     if (fill) {
       doc.setFillColor(239, 246, 247);
-      doc.rect(PAGE.left, y - 3.5, PAGE.right - PAGE.left, 7, "F");
+      doc.rect(
+        PAGE.left,
+        y - 3.5,
+        PAGE.right - PAGE.left,
+        7,
+        "F"
+      );
     }
+
     doc.setFont("helvetica", bold ? "bold" : "normal");
     doc.setFontSize(7.8);
+
     doc.text(label, PAGE.left + 3, y);
-    doc.text(money(amount), PAGE.right - 3, y, { align: "right" });
+    doc.text(
+      money(amount),
+      PAGE.right - 3,
+      y,
+      { align: "right" }
+    );
+
     y += 7.2;
   }
 
+  // EARNINGS
   y = addHeading(doc, "EARNINGS", y);
+
   salaryRow("Basic Salary", numberVal("basicPay"));
   salaryRow("Other Allowances", numberVal("allowancePay"));
   salaryRow("Bonus / Incentives", numberVal("bonusPay"));
+
   salaryRow("Gross Earnings", totals.gross, true, true);
 
+  // DEDUCTIONS
   y += 3;
   y = addHeading(doc, "DEDUCTIONS", y);
 
   salaryRow("Provident Fund", numberVal("pfDeduction"));
   salaryRow("Tax", numberVal("taxDeduction"));
   salaryRow("Other Deductions", numberVal("otherDeduction"));
+
   if (val("lopAmount")) {
     salaryRow("LOP Amount", numberVal("lopAmount"));
   }
+
   salaryRow("Total Deductions", totals.deductions, true, true);
 
+  // NET SALARY
   y += 3;
   y = addHeading(doc, "NET SALARY", y);
+
   salaryRow("Net Pay", totals.net, true, true);
 
   y += 2;
+
   doc.setFont("helvetica", "italic");
   doc.setFontSize(7.2);
-  doc.text("This is a computer-generated salary statement.", PAGE.left, y);
-  y += 3;
+  doc.text(
+    "This is a computer-generated salary statement.",
+    PAGE.left,
+    y
+  );
 
-  doc.save(safeFileName(empId) + "_" + safeFileName(name) + "_Salary_Slip.pdf");
-  setMessage("salaryMessage", "Salary slip downloaded successfully.", true);
+  doc.save(
+    safeFileName(empId) +
+    "_" +
+    safeFileName(name) +
+    "_Salary_Slip.pdf"
+  );
+
+  setMessage(
+    "salaryMessage",
+    "Salary slip downloaded successfully.",
+    true
+  );
 }
 
 if ($("salaryDownload")) {
-  $("salaryDownload").addEventListener("click", downloadSalarySlip);
+  $("salaryDownload").addEventListener(
+    "click",
+    downloadSalarySlip
+  );
 }
-
 /* =========================================================
    EXPERIENCE & RELIEVING LETTER
    E-TUNES EXPERIENCE MANAGEMENT
